@@ -9,7 +9,8 @@ const urls = new Set();
 for (const m of html.matchAll(/\s(?:href|src|srcSet|srcset|content)="([^"]+)"/g)) {
   for (const part of m[1].split(",")) {
     const u = part.trim().split(/\s+/)[0];
-    if (u.startsWith("#") || u.startsWith("/") || u.startsWith("http") || u.startsWith("mailto:")) urls.add(u);
+    const isMeta = m[0].trimStart().startsWith("content");
+    if (isMeta ? /^(https?:|\/)/.test(u) : /^(#|\/|https?:|mailto:)/.test(u)) urls.add(u);
   }
 }
 

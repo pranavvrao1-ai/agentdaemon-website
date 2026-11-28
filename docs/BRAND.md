@@ -1,5 +1,12 @@
 # Brand audit and design system
 
+> **Redesign, 28 Nov 2026.** The site moved from an editorial, text-led layout to a minimal product-led one:
+> sans-serif headlines (Instrument Sans 600, tight tracking), Gloock only for the two product taglines, Cinzel only for
+> the wordmark, pill buttons, framed screenshots with a thin accent light (crimson for Agent Daemon, gold for Arbiter),
+> one faint warm light behind the hero, and fade-in on scroll. Arbiter is now shown on the dark ground with wine and
+> gold accents rather than on paper. Tokens are in `src/styles/tokens.css`; the audit below still explains where the
+> colours come from.
+
 ## 1. What exists today
 
 | | agentdaemon.xyz (the push-guard product) | Arbiter |

@@ -2,7 +2,7 @@
 
 The company website of Agent Daemon: one static page that introduces the two products,
 [Agent Daemon](https://incidentagent.agentdaemon.xyz) (push guard and fix engine) and
-[Arbiter](https://arbiter.agentdaemon.xyz) (hackathon judging), using their own published words.
+[Arbiter](https://arbiter.agentdaemon.xyz) (hackathon judging), in a few lines and large product screenshots.
 
 This repository is only the parent site. It does not contain or change either product.
 
@@ -22,7 +22,7 @@ Node 20 or newer. Stack: Next.js (static export), React, TypeScript, hand-writte
 | Path | What |
 | --- | --- |
 | `src/content/site.ts` | **All copy**, each block marked with its source |
-| `src/components/` | Header (the only client component), Hero, Products, About, Technology, Contact, Footer, Picture |
+| `src/components/` | Header and Reveal (client), Hero, Products, Principles, About, Contact, Footer, Picture |
 | `src/styles/tokens.css` | Colours, type, spacing |
 | `src/styles/globals.css` | Layout and components |
 | `src/app/` | Page, metadata, `robots.txt`, `sitemap.xml`, 404 |
@@ -37,5 +37,5 @@ Node 20 or newer. Stack: Next.js (static export), React, TypeScript, hand-writte
 
 ## Changing copy
 
-Edit `src/content/site.ts` and add a row to `CONTENT_SOURCE_MAP.md`. Do not add numbers, customers, quotes or claims
+Edit `src/content/site.ts` and add a row to `CONTENT_SOURCE_MAP.md`. Keep each section to one idea: one headline, one or two sentences. Do not add numbers, customers, quotes or claims
 that are not in one of the sources.

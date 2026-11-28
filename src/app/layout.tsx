@@ -39,13 +39,17 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0a080d",
+  themeColor: "#09070c",
   colorScheme: "dark",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${cinzel.variable} ${gloock.variable} ${instrument.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`${cinzel.variable} ${gloock.variable} ${instrument.variable}`}>
+      <head>
+        {/* lets CSS hide not-yet-revealed content only when JavaScript will reveal it */}
+        <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />
+      </head>
       <body id="top">{children}</body>
     </html>
   );

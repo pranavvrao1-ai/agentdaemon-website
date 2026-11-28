@@ -1,63 +1,50 @@
-# Homepage plan (wireframe → copy)
+# Homepage plan (redesign, November 2026)
 
-One page, five anchors (`#top`, `#products`, `#about`, `#technology`, `#contact`). Labels in [brackets] are the source keys from
-CONTENT_SOURCE_MAP.md.
+One idea per section, readable in 15–20 seconds. Anchors: `#top`, `#products` (`#agent-daemon`, `#arbiter`), `#about`, `#contact`.
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────────┐
-│ (crest) AGENT DAEMON            Home  Products▾  About  Technology  Contact  │  sticky, 64px, gold hairline
-│                                  └ 01 Agent Daemon  [AD footer lockup]       │
-│                                    02 Arbiter       [ARB footer blurb]       │
+│ (crest) AGENT DAEMON                 Products  About  Contact  (Explore products)│ sticky; gains a blurred
+├──────────────────────────────────────────────────────────────────────────────┤ background after scrolling
+│                       Intelligence that works.                                │ one faint warm light
+│                       Systems that deliver.        (muted)                    │ behind the headline
+│        We build tools that help developers and event organisers do more.      │
+│               [Explore our products]   (Meet the team)                        │
+│ ┌───────────────────────────────┐ ┌───────────────────────────────┐           │
+│ │• Agent Daemon              ↘  │ │• Arbiter                   ↘  │  ← first viewport
+│ │Find. Fix. Verify.             │ │Every project. Properly judged.│    shows both
+│ │ ┌ architecture screenshot ──┐ │ │ ┌ judging room screenshot ──┐ │    products
 ├──────────────────────────────────────────────────────────────────────────────┤
-│ AGENT DAEMON · BENGALURU, INDIA                                    │         │
-│ AI should do the reading and checking,         [ARB about,         │PRODUCTS │
-│ and show its evidence.                          "What we believe"] │01 Agent │
-│ People should make the decisions, and be able                      │  Daemon │
-│ to change any of them.                          (muted)            │  line   │
-│ We make two products. …                         [new connective]   │  host   │
-│                                                                    │02 Arbiter│
-├──────────── 3 col ───────┬──────────────────── 9 col ───────────────────────────┤
-│ PRODUCTS                 │ Two products, each with its own job.  [new]      │
-│ ┃01 AGENT DAEMON  For vibe coders…                 ┌──────────────────────┐ │
-│ ┃Push your code. Agent Daemon catches…  [IA README]│ architecture map     │ │  obsidian plate,
-│ ┃Every push to GitHub is installed…     [AD lead]  │ (real, /how-it-works)│ │  crimson edge
-│ ┃Already deployed? …                               └──────────────────────┘ │
-│ ┃Report Only / Pull Request / Auto      [AD]       01 Connect  02 Push      │
-│ ┃[Visit Agent Daemon ↗] How it works  Pricing      03 Fixes    04 Pushed    │
-│ ┌──────────────────────┐  02 ARBITER  For hackathon organizers and judges    │  paper plate,
-│ │ judging room (real,  │  A TechGates project · part of Agent Daemon         │  wine accent
-│ │ demo poster)         │  Every project, read. Every app, tested. [ARB H1]   │
-│ └──────────────────────┘  Arbiter reads each team's code…        [ARB lead]  │
-│  Arbiter recommends. People decide.                    [ARB]                  │
-│  Your criteria… │ Evidence for every claim │ Judges have the last word        │
-├──────────────────────────┬───────────────────────────────────────────────────┤
-│ ABOUT                    │ Built by students who sat on both sides.  [ARB]   │
-│                          │ We've built projects at hackathons…       [ARB]   │
-│                          │ Agent Daemon is created by systems builders… [AD] │
-│ AGENT DAEMON — the team that built it ┃ ARBITER — the judges reading it        │
-│ "You built it in a weekend…"   [AD]   ┃ "Judging is the part…"        [ARB]    │
-│ (photo) Pranav V Rao  CO-FOUNDER & CEO   (photo) Abhay Samuel H  CO-FOUNDER & CTO│
-├──────────────────────────┬───────────────────────────────────────────────────┤
-│ TECHNOLOGY               │ How the two products work.  [new]                 │
-│                          │ Models only return text… [AD]; Team content… [ARB]│
-│ Agent Daemon — Two entry points and one fix engine.          [IA ARCHITECTURE]│
-│ Push guard        │ webhook → sandbox  ◇Install ◇Build ◇Tests ◇Start-up → status│
-│ Live error watch  │ monitor, 30 s      ◇Crashes ◇Rejections ◇Console ◇API     │
-│ Fix engine        │ patch as text      ◇Patch ◇Policy ◇Same check ◇Branch+PR  │
-│ LANGUAGES         │ Python · JS & TS · Java · HTML/CSS/JS · mixed; sandbox line│
-│ Arbiter — From a join code to published results.             [ARB how.html]   │
-│ 1 During the hackathon … 5 Judges decide and publish                          │
-│ SCORING  The 0–100 score is computed from the organizer's weights…  [ARB]     │
-├──────────────────────────┬───────────────────────────────────────────────────┤
-│ CONTACT                  │ contact@agentdaemon.xyz   (large, mailto)         │
-│                          │ Email reaches both founders. Bengaluru, India.    │
+│ • Agent Daemon                      ┌──────────────────────────────────────┐ │
+│ Find. Fix. Verify.   (serif, large) │  architecture screenshot (framed,    │ │ crimson
+│ one-sentence description            │  crimson edge light)                 │ │
+│ [Explore Agent Daemon ↗] host       └──────────────────────────────────────┘ │
+│ ┌──────────────────────────────────────┐   • Arbiter                          │
+│ │  judging-room screenshot (framed,    │   Every project. Properly judged.    │ wine + gold
+│ │  gold edge light)                    │   one-sentence description           │
+│ └──────────────────────────────────────┘   [Explore Arbiter ↗] host           │
 ├──────────────────────────────────────────────────────────────────────────────┤
-│ (crest) AGENT DAEMON  │ PRODUCTS      │ COMPANY        │ LEGAL               │
-│ short description     │ Agent Daemon  │ About … email  │ product policies    │
-│ © 2026 Agent Daemon · Bengaluru, India      Arbiter: A TechGates project · …  │
+│ — How we think                                                                │
+│ Technology should make better decisions possible.                             │
+│ 01 Automation        │ 02 Evidence           │ 03 Human control               │
+├──────────────────────────────────────────────────────────────────────────────┤
+│ — About                                       ┌ (photo) Pranav V Rao  ───────┐│
+│ Built by people who like solving              │ Co-founder & CEO  GitHub ↗ … ││
+│ difficult problems.                           └──────────────────────────────┘│
+│ We are a Bengaluru-based team…                ┌ (photo) Abhay Samuel H ──────┐│
+├──────────────────────────────────────────────────────────────────────────────┤
+│                         Have something in mind?                               │
+│                         We'd like to hear from you.                           │
+│                      ( contact@agentdaemon.xyz ↗ )                            │
+├──────────────────────────────────────────────────────────────────────────────┤
+│ AGENT DAEMON / Bengaluru, India │ Products │ Company │ Legal: Privacy · Terms  │
+│ © 2026 Agent Daemon                                                           │
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
 
-Mobile (< 832 px): header collapses to crest + "Menu"; the menu panel lists the five anchors in Gloock and the two
-products with their one-liners. All grids stack to one column; the product index follows the hero text; plates put
-text first, then image, then steps.
+Mobile (< 768 px): the nav collapses to a menu button; the menu lists Products, About and Contact, plus an
+"Explore products" button, and closes with Escape. Everything stacks into one column; the tiles sit under the hero buttons.
+
+Motion: sections fade and rise 18 px the first time they enter the viewport; screenshots zoom 1.5–3 % on hover;
+smooth scrolling for anchor links. With `prefers-reduced-motion: reduce`, nothing moves and everything is visible at once.
+Without JavaScript, everything is visible (the hidden start state only applies when the `js` class is set).

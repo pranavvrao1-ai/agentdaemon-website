@@ -1,53 +1,36 @@
+import { ArrowUpRight } from "lucide-react";
 import { about } from "@/content/site";
+import { Reveal } from "./Reveal";
 
 export function About() {
   return (
-    <section className="section" id="about" aria-labelledby="about-title">
-      <div className="wrap">
-        <div className="section__head">
-          <p className="label">{about.label}</p>
-          <div>
-            <h2 id="about-title">{about.title}</h2>
-            <div className="about__intro">
-              <p>{about.intro}</p>
-              <p>{about.company}</p>
-            </div>
-          </div>
-        </div>
+    <section className="section about" id="about" aria-labelledby="about-title">
+      <div className="wrap about__grid">
+        <Reveal>
+          <p className="eyebrow">About</p>
+          <h2 id="about-title" className="h-lg" style={{ marginTop: "1rem" }}>{about.title}</h2>
+          <p className="lead">{about.text}</p>
+        </Reveal>
 
-        <div className="sides">
-          {about.sides.map((s) => (
-            <figure key={s.product}>
-              <figcaption>
-                <span className="label">{s.product}</span>
-                <span>{s.who}</span>
-              </figcaption>
-              <blockquote>
-                <p>{s.quote}</p>
-              </blockquote>
-            </figure>
-          ))}
-        </div>
-
-        <div className="founders">
-          {about.founders.map((f) => (
-            <article className="founder" key={f.name}>
+        <ul className="people" role="list" aria-label="Founders">
+          {about.founders.map((f, i) => (
+            <Reveal as="li" className="person" key={f.name} delay={i * 100}>
               <img src={f.photo} width={72} height={72} alt={`Portrait of ${f.name}`} loading="lazy" decoding="async" />
               <div>
                 <h3>{f.name}</h3>
-                <span className="label">{f.role}</span>
-                <p>{f.text}</p>
-                <p className="founder__links">
+                <p className="person__role">{f.role}</p>
+                <p className="person__links">
                   {f.links.map((l) => (
-                    <a key={l.href} href={l.href} rel="noopener">
+                    <a key={l.href} href={l.href} rel="noopener" aria-label={`${f.name} on ${l.label}`}>
                       {l.label}
+                      <ArrowUpRight size={12} aria-hidden="true" />
                     </a>
                   ))}
                 </p>
               </div>
-            </article>
+            </Reveal>
           ))}
-        </div>
+        </ul>
       </div>
     </section>
   );

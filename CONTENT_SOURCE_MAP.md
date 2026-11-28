@@ -13,6 +13,33 @@ Sources (captured 28 Nov 2026):
 
 Status: **Exact** = copied word for word. **Trimmed** = exact words, but a sentence or clause left out. **Edited** = reworded or joined (the change is described). **New** = written for this site; only connective or descriptive, no claims.
 
+## Current homepage (redesign, 28 Nov 2026)
+
+The homepage was redesigned to carry much less text. Its headlines, taglines, product descriptions, principles and
+about/contact lines were **supplied by the Agent Daemon team** in the redesign brief and are used exactly as given.
+Names, roles, links, URLs, images and the email address still come from the original sources below.
+
+| Text | Source | Where |
+| --- | --- | --- |
+| "Intelligence that works. Systems that deliver." | Team (redesign brief) | Hero `<h1>` |
+| "We build tools that help developers and event organisers do more." | Team | Hero |
+| "Explore our products" / "Meet the team" / "Explore products" | Team | Hero buttons, header CTA |
+| "Find. Fix. Verify." | Team | Agent Daemon tile + showcase |
+| "An autonomous engineering agent that checks your code, investigates failures and helps push verified fixes back to GitHub." | Team | Agent Daemon showcase |
+| "Every project. Properly judged." | Team | Arbiter tile + showcase |
+| "Automated hackathon evaluation that helps organisers assess submissions and gives judges evidence-backed insights." | Team | Arbiter showcase |
+| "Explore Agent Daemon ↗" / "Explore Arbiter ↗" | Team | Showcase buttons |
+| "Technology should make better decisions possible." + Automation / Evidence / Human control lines | Team | How we think |
+| "Built by people who like solving difficult problems." / "We are a Bengaluru-based team building practical systems for developers, organisers and teams." | Team | About |
+| Pranav V Rao — Co-founder & CEO; Abhay Samuel H — Co-founder & CTO; GitHub/LinkedIn links | Team + ARB `views/site.py` | About |
+| "Have something in mind?" / "We'd like to hear from you." | Team | Contact |
+| contact@agentdaemon.xyz | IA, AD, ARB | Contact |
+| Product images | AD `/how-it-works` (rendered); ARB demo poster | Tiles, showcases |
+| `<title>`, meta description, Open Graph, JSON-LD | Unchanged from the first version (tables below) | `<head>` |
+
+The tables below describe the **first version** of the site (commit `c9c4c2b`). Their copy is no longer on the
+homepage but stays documented as verified source material.
+
 ## Metadata
 
 | Original text | Source | Where on the new site | Status |

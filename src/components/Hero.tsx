@@ -1,33 +1,41 @@
+import { ArrowDownRight } from "lucide-react";
 import { hero, products } from "@/content/site";
+import { Picture } from "./Picture";
+import { Reveal } from "./Reveal";
 
 export function Hero() {
-  const list = [products.daemon, products.arbiter];
   return (
     <section className="hero" aria-labelledby="hero-title">
-      <div className="wrap hero__grid">
-        <div>
-          <p className="label">{hero.eyebrow}</p>
-          <h1 id="hero-title">
-            {hero.title} <span className="second">{hero.titleSecond}</span>
+      <div className="wrap">
+        <Reveal className="hero__copy">
+          <h1 id="hero-title" className="h-xl">
+            <span>{hero.title}</span> <span>{hero.titleSecond}</span>
           </h1>
-          <p className="hero__lead">{hero.lead}</p>
-        </div>
+          <p className="lead">{hero.lead}</p>
+          <div className="hero__actions">
+            <a className="btn btn--primary" href={hero.primary.href}>{hero.primary.label}</a>
+            <a className="btn btn--ghost" href={hero.secondary.href}>{hero.secondary.label}</a>
+          </div>
+        </Reveal>
 
-        <aside className="index" aria-label="Our products">
-          <p className="label index__title">Products</p>
-          <ul role="list">
-            {list.map((p) => (
-              <li key={p.id}>
-                <a href={`#${p.id}`}>
-                  <span className="index__num" aria-hidden="true">{p.index}</span>
-                  <span className="index__name">{p.name}</span>
-                  <span className="index__line">{p.oneLine}</span>
-                  <span className="index__host">{p.host}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </aside>
+        <ul className="tiles" role="list" aria-label="Our products">
+          {products.map((p, i) => (
+            <Reveal as="li" key={p.id} delay={120 + i * 100}>
+              <a className={`tile tile--${p.accent}`} href={`#${p.id}`}>
+                <div className="tile__head">
+                  <div>
+                    <p className="tile__name">{p.name}</p>
+                    <p className="tile__tagline">{p.tagline}</p>
+                  </div>
+                  <ArrowDownRight className="tile__arrow" size={20} aria-hidden="true" />
+                </div>
+                <div className="tile__media">
+                  <Picture {...p.image} alt="" sizes="(min-width: 48rem) 560px, 92vw" priority />
+                </div>
+              </a>
+            </Reveal>
+          ))}
+        </ul>
       </div>
     </section>
   );

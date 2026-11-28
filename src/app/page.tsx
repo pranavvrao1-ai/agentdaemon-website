@@ -2,7 +2,7 @@ import { Header } from "@/components/Header";
 import { Hero } from "@/components/Hero";
 import { Products } from "@/components/Products";
 import { About } from "@/components/About";
-import { Technology } from "@/components/Technology";
+import { Principles } from "@/components/Principles";
 import { Contact } from "@/components/Contact";
 import { Footer } from "@/components/Footer";
 import { products, site } from "@/content/site";
@@ -16,7 +16,7 @@ const jsonLd = {
   logo: `${site.url}/apple-touch-icon.png`,
   email: site.email,
   address: { "@type": "PostalAddress", addressLocality: "Bengaluru", addressCountry: "IN" },
-  owns: [products.daemon, products.arbiter].map((p) => ({
+  owns: products.map((p) => ({
     "@type": "SoftwareApplication",
     name: p.name,
     url: p.href,
@@ -33,8 +33,8 @@ export default function Home() {
       <main id="main">
         <Hero />
         <Products />
+        <Principles />
         <About />
-        <Technology />
         <Contact />
       </main>
       <Footer />

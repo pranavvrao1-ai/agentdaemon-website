@@ -4,45 +4,43 @@ export function Footer() {
   return (
     <footer className="footer">
       <div className="wrap">
-        <div className="footer__grid">
-          <div className="footer__about">
+        <div className="footer__top">
+          <div className="footer__brand">
             <a className="brand" href="#top" aria-label={`${site.name}, back to top`}>
-              <img src="/images/crest.webp" width={28} height={28} alt="" loading="lazy" />
+              <img src="/images/crest.webp" width={26} height={26} alt="" loading="lazy" />
               <span>{site.name}</span>
             </a>
-            <p>{site.shortDescription}</p>
+            <p>{site.location}</p>
           </div>
           <nav aria-labelledby="f-products">
             <h2 id="f-products">Products</h2>
             <ul role="list">
-              <li><a href={products.daemon.href}>{products.daemon.name}</a></li>
-              <li><a href={products.arbiter.href}>{products.arbiter.name}</a></li>
+              {products.map((p) => (
+                <li key={p.id}><a href={p.href} rel="noopener">{p.name}</a></li>
+              ))}
             </ul>
           </nav>
           <nav aria-labelledby="f-company">
             <h2 id="f-company">Company</h2>
             <ul role="list">
               <li><a href="#about">About</a></li>
-              <li><a href="#technology">Technology</a></li>
               <li><a href="#contact">Contact</a></li>
-              <li><a href={`mailto:${site.email}`}>{site.email}</a></li>
             </ul>
           </nav>
-          <nav aria-labelledby="f-legal">
+          <nav aria-labelledby="f-legal" className="footer__legal">
             <h2 id="f-legal">Legal</h2>
             <ul role="list">
               {legal.map((l) => (
-                <li key={l.href}><a href={l.href}>{l.label}</a></li>
+                <li key={l.product}>
+                  <span>{l.product}</span>
+                  <a href={l.privacy} rel="noopener" aria-label={`${l.product} privacy policy`}>Privacy</a>·
+                  <a href={l.terms} rel="noopener" aria-label={`${l.product} terms of service`}>Terms</a>
+                </li>
               ))}
             </ul>
           </nav>
         </div>
-        <div className="footer__base">
-          <p>© 2026 {site.name} · {site.location}</p>
-          <p>
-            {products.arbiter.name}: {products.arbiter.credit}
-          </p>
-        </div>
+        <p className="footer__base">© 2026 {site.name}</p>
       </div>
     </footer>
   );
