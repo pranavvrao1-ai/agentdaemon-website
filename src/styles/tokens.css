@@ -1,0 +1,63 @@
+/*
+ * Agent Daemon design tokens.
+ *
+ * The parent frame keeps the existing Agent Daemon identity (obsidian ground, a thin gold line, Cinzel capitals)
+ * and drops the decorative parts (red→violet glow, full-bleed fantasy art). Each product keeps its own accent:
+ *   gold    = the company (shared by both product brands: #c9a15a on Agent Daemon, #C9A043 on Arbiter)
+ *   crimson = Agent Daemon, the product
+ *   paper + wine = Arbiter
+ * See docs/BRAND.md for the reasoning and contrast checks.
+ */
+:root {
+  /* ground */
+  --bg: #0a080d;
+  --bg-raised: #110d15;
+  --bg-sunk: #07060a;
+  --line: rgb(201 161 90 / 0.16);
+  --line-strong: rgb(201 161 90 / 0.34);
+  --line-neutral: rgb(244 238 246 / 0.09);
+
+  /* text on dark (all ≥ 4.5:1 on --bg) */
+  --text: #f3eef6;
+  --text-2: #c3b9cc;
+  --text-3: #958aa2;
+
+  /* company */
+  --gold: #c9a15a;
+  --gold-soft: #e3c891;
+
+  /* Agent Daemon product */
+  --crimson: #d9252f;
+  --crimson-text: #ff7d6e; /* link colour on dark, from the product's own theme */
+
+  /* Arbiter product (from arbiter.css) */
+  --paper: #f4eae2;
+  --paper-deep: #eaddd1;
+  --ink: #1e1917;
+  --ink-2: #4a3f3a;
+  --ink-3: #6b5d55;
+  --wine: #6e2b2e;
+  --paper-line: #dccdbf;
+
+  /* type */
+  --font-display: var(--ff-cinzel), "Times New Roman", serif; /* wordmark + small capitals only */
+  --font-serif: var(--ff-gloock), Georgia, serif; /* headings */
+  --font-sans: var(--ff-instrument), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+
+  --step--1: 0.8125rem; /* 13 */
+  --step-0: 1rem; /* 16 */
+  --step-1: 1.1875rem; /* 19 */
+  --step-2: clamp(1.375rem, 1.1rem + 0.9vw, 1.75rem);
+  --step-3: clamp(1.75rem, 1.3rem + 1.6vw, 2.5rem);
+  --step-4: clamp(2.125rem, 1.4rem + 2.9vw, 3.75rem);
+
+  /* space */
+  --gutter: clamp(1rem, 0.5rem + 2.4vw, 2.5rem);
+  --section: clamp(4.5rem, 3rem + 6vw, 8.5rem);
+  --max: 76rem;
+  --radius: 4px;
+
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  color-scheme: dark;
+}

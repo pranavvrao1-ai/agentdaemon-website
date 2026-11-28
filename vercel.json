@@ -1,0 +1,234 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.agentdaemon.xyz"
+        }
+      ],
+      "destination": "https://agentdaemon.xyz/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/about",
+      "destination": "/#about",
+      "permanent": false
+    },
+    {
+      "source": "/how-it-works",
+      "destination": "https://incidentagent.agentdaemon.xyz/how-it-works",
+      "permanent": true
+    },
+    {
+      "source": "/features",
+      "destination": "https://incidentagent.agentdaemon.xyz/features",
+      "permanent": true
+    },
+    {
+      "source": "/pricing",
+      "destination": "https://incidentagent.agentdaemon.xyz/pricing",
+      "permanent": true
+    },
+    {
+      "source": "/docs",
+      "destination": "https://incidentagent.agentdaemon.xyz/docs",
+      "permanent": true
+    },
+    {
+      "source": "/help",
+      "destination": "https://incidentagent.agentdaemon.xyz/help",
+      "permanent": true
+    },
+    {
+      "source": "/faq",
+      "destination": "https://incidentagent.agentdaemon.xyz/faq",
+      "permanent": true
+    },
+    {
+      "source": "/changelog",
+      "destination": "https://incidentagent.agentdaemon.xyz/changelog",
+      "permanent": true
+    },
+    {
+      "source": "/privacy",
+      "destination": "https://incidentagent.agentdaemon.xyz/privacy",
+      "permanent": true
+    },
+    {
+      "source": "/privacy-policy",
+      "destination": "https://incidentagent.agentdaemon.xyz/privacy-policy",
+      "permanent": true
+    },
+    {
+      "source": "/terms",
+      "destination": "https://incidentagent.agentdaemon.xyz/terms",
+      "permanent": true
+    },
+    {
+      "source": "/contact",
+      "destination": "https://incidentagent.agentdaemon.xyz/contact",
+      "permanent": true
+    },
+    {
+      "source": "/login",
+      "destination": "https://incidentagent.agentdaemon.xyz/login",
+      "permanent": true
+    },
+    {
+      "source": "/logout",
+      "destination": "https://incidentagent.agentdaemon.xyz/logout",
+      "permanent": true
+    },
+    {
+      "source": "/signup",
+      "destination": "https://incidentagent.agentdaemon.xyz/signup",
+      "permanent": true
+    },
+    {
+      "source": "/auth/:path*",
+      "destination": "https://incidentagent.agentdaemon.xyz/auth/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard",
+      "destination": "https://incidentagent.agentdaemon.xyz/dashboard",
+      "permanent": true
+    },
+    {
+      "source": "/dashboard/:path*",
+      "destination": "https://incidentagent.agentdaemon.xyz/dashboard/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/projects",
+      "destination": "https://incidentagent.agentdaemon.xyz/projects",
+      "permanent": true
+    },
+    {
+      "source": "/projects/:path*",
+      "destination": "https://incidentagent.agentdaemon.xyz/projects/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/usage",
+      "destination": "https://incidentagent.agentdaemon.xyz/usage",
+      "permanent": true
+    },
+    {
+      "source": "/usage/:path*",
+      "destination": "https://incidentagent.agentdaemon.xyz/usage/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/billing",
+      "destination": "https://incidentagent.agentdaemon.xyz/billing",
+      "permanent": true
+    },
+    {
+      "source": "/billing/:path*",
+      "destination": "https://incidentagent.agentdaemon.xyz/billing/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/admin",
+      "destination": "https://incidentagent.agentdaemon.xyz/admin",
+      "permanent": true
+    },
+    {
+      "source": "/admin/:path*",
+      "destination": "https://incidentagent.agentdaemon.xyz/admin/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/profile/:path*",
+      "destination": "https://incidentagent.agentdaemon.xyz/profile/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/review",
+      "destination": "https://incidentagent.agentdaemon.xyz/review",
+      "permanent": true
+    },
+    {
+      "source": "/review/:path*",
+      "destination": "https://incidentagent.agentdaemon.xyz/review/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/api/:path*",
+      "destination": "https://incidentagent.agentdaemon.xyz/api/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/assets/:path*",
+      "destination": "https://incidentagent.agentdaemon.xyz/assets/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/health",
+      "destination": "https://incidentagent.agentdaemon.xyz/health",
+      "permanent": true
+    },
+    {
+      "source": "/ingest",
+      "destination": "https://incidentagent.agentdaemon.xyz/ingest",
+      "permanent": true
+    },
+    {
+      "source": "/heartbeat",
+      "destination": "https://incidentagent.agentdaemon.xyz/heartbeat",
+      "permanent": true
+    },
+    {
+      "source": "/webhooks/:path*",
+      "destination": "https://incidentagent.agentdaemon.xyz/webhooks/:path*",
+      "permanent": true
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=()"
+        }
+      ]
+    },
+    {
+      "source": "/_next/static/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/images/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=604800"
+        }
+      ]
+    }
+  ]
+}
