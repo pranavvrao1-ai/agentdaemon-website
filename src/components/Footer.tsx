@@ -6,7 +6,7 @@ export function Footer() {
       <div className="wrap">
         <div className="footer__top">
           <div className="footer__brand">
-            <a className="brand" href="#top" aria-label={`${site.name}, back to top`}>
+            <a className="brand" href="/" aria-label={`${site.name}, home`}>
               <img src="/images/crest.webp" width={26} height={26} alt="" loading="lazy" />
               <span>{site.name}</span>
             </a>
@@ -23,8 +23,9 @@ export function Footer() {
           <nav aria-labelledby="f-company">
             <h2 id="f-company">Company</h2>
             <ul role="list">
-              <li><a href="#about">About</a></li>
-              <li><a href="#contact">Contact</a></li>
+              <li><a href="/about">About</a></li>
+              <li><a href="/#demos">Demos</a></li>
+              <li><a href="/#contact">Contact</a></li>
             </ul>
           </nav>
           <nav aria-labelledby="f-legal" className="footer__legal">

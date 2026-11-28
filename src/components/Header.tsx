@@ -35,7 +35,7 @@ export function Header() {
   return (
     <header className="header" data-scrolled={scrolled} data-open={open}>
       <div className="wrap header__bar">
-        <a className="brand" href="#top" aria-label={`${site.name}, home`}>
+        <a className="brand" href="/" aria-label={`${site.name}, home`}>
           <img src="/images/crest.webp" width={26} height={26} alt="" />
           <span>{site.name}</span>
         </a>
@@ -46,7 +46,7 @@ export function Header() {
               {item.label}
             </a>
           ))}
-          <a className="btn btn--ghost btn--sm" href="#products">
+          <a className="btn btn--ghost btn--sm" href="/#products">
             Explore products
           </a>
         </nav>
@@ -75,7 +75,7 @@ export function Header() {
               </li>
             ))}
           </ul>
-          <a className="btn btn--primary" href="#products" onClick={close}>
+          <a className="btn btn--primary" href="/#products" onClick={close}>
             Explore products
           </a>
         </nav>

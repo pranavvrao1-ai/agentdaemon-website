@@ -1,7 +1,7 @@
 import { Header } from "@/components/Header";
 import { Hero } from "@/components/Hero";
 import { Products } from "@/components/Products";
-import { About } from "@/components/About";
+import { Demos } from "@/components/Demos";
 import { Principles } from "@/components/Principles";
 import { Contact } from "@/components/Contact";
 import { Footer } from "@/components/Footer";
@@ -33,8 +33,8 @@ export default function Home() {
       <main id="main">
         <Hero />
         <Products />
+        <Demos />
         <Principles />
-        <About />
         <Contact />
       </main>
       <Footer />

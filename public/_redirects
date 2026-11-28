@@ -1,6 +1,5 @@
 # Old product URLs on agentdaemon.xyz now live on the product's own subdomain.
 https://www.agentdaemon.xyz/* https://agentdaemon.xyz/:splat 301!
-/about /#about 302
 /how-it-works https://incidentagent.agentdaemon.xyz/how-it-works 308
 /features https://incidentagent.agentdaemon.xyz/features 308
 /pricing https://incidentagent.agentdaemon.xyz/pricing 308

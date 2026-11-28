@@ -1,5 +1,10 @@
 # Homepage plan (redesign, November 2026)
 
+> Update: founders moved to their own page, `/about` (copied from agentdaemon.xyz/about). In their place the homepage
+> has a **Demos** section after Products: the Arbiter one-minute recording (plays muted while on screen), four real
+> Arbiter screens in a sideways-scrolling row, and the Agent Daemon walkthrough video (YouTube, loaded on click).
+> Nav: Products · Demos · About (page) · Contact.
+
 One idea per section, readable in 15–20 seconds. Anchors: `#top`, `#products` (`#agent-daemon`, `#arbiter`), `#about`, `#contact`.
 
 ```

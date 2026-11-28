@@ -1,6 +1,6 @@
 # agentdaemon.xyz
 
-The company website of Agent Daemon: one static page that introduces the two products,
+The company website of Agent Daemon: a static homepage (plus an About page) that introduces the two products,
 [Agent Daemon](https://incidentagent.agentdaemon.xyz) (push guard and fix engine) and
 [Arbiter](https://arbiter.agentdaemon.xyz) (hackathon judging), in a few lines and large product screenshots.
 
@@ -22,7 +22,9 @@ Node 20 or newer. Stack: Next.js (static export), React, TypeScript, hand-writte
 | Path | What |
 | --- | --- |
 | `src/content/site.ts` | **All copy**, each block marked with its source |
-| `src/components/` | Header and Reveal (client), Hero, Products, Principles, About, Contact, Footer, Picture |
+| `src/components/` | Header, Reveal, DemoVideo, YouTubeDemo (client); Hero, Products, Demos, Principles, Contact, Footer, Picture |
+| `src/app/about/` | The About page, copied from agentdaemon.xyz/about |
+| `public/media/` | Arbiter demo video (WebM) and its poster |
 | `src/styles/tokens.css` | Colours, type, spacing |
 | `src/styles/globals.css` | Layout and components |
 | `src/app/` | Page, metadata, `robots.txt`, `sitemap.xml`, 404 |

@@ -30,12 +30,26 @@ Names, roles, links, URLs, images and the email address still come from the orig
 | "Automated hackathon evaluation that helps organisers assess submissions and gives judges evidence-backed insights." | Team | Arbiter showcase |
 | "Explore Agent Daemon ↗" / "Explore Arbiter ↗" | Team | Showcase buttons |
 | "Technology should make better decisions possible." + Automation / Evidence / Human control lines | Team | How we think |
-| "Built by people who like solving difficult problems." / "We are a Bengaluru-based team building practical systems for developers, organisers and teams." | Team | About |
-| Pranav V Rao — Co-founder & CEO; Abhay Samuel H — Co-founder & CTO; GitHub/LinkedIn links | Team + ARB `views/site.py` | About |
 | "Have something in mind?" / "We'd like to hear from you." | Team | Contact |
 | contact@agentdaemon.xyz | IA, AD, ARB | Contact |
 | Product images | AD `/how-it-works` (rendered); ARB demo poster | Tiles, showcases |
+| "See them at work." / "Real recordings of both products. No mock-ups." | New (descriptive; true: every item is a recording or a frame of one) | Demos |
+| Arbiter demo video | ARB `static/demo/arbiter-demo.webm`, first 2.6 s of blank frames trimmed | Demos |
+| Arbiter screen captions (Set up / Teams / Scores / Brief) | Trimmed from the demo video's own subtitles | Demos |
+| Arbiter screens | Frames at 17 s, 29 s, 41 s and 49 s of the same video, subtitle band cropped off | Demos |
+| Agent Daemon walkthrough (YouTube `Y3neE_B2d-M`) and its thumbnail | Linked from AD `/help` ("Full Video Walkthrough & Live Demo") | Demos; loads YouTube only after a click |
+| "A live Python app hits a real checkout bug. Agent Daemon finds the cause and opens a verified fix pull request." | Edited from AD `/help` video description | Demos |
+| "Recorded on an earlier version of Agent Daemon." | New; the video shows the Python-only version of the product | Demos |
 | `<title>`, meta description, Open Graph, JSON-LD | Unchanged from the first version (tables below) | `<head>` |
+
+### About page (`/about`)
+
+Copied **verbatim** from `https://agentdaemon.xyz/about` (fetched again 28 Nov 2026, HTTP 200), at the team's request:
+eyebrow "Meet the Creators", title "About Us & Co-Founders", the intro sentence, both founders' full bios, roles
+(**Abhay Samuel H — Co-Founder & CTO**, **Pranav V Rao — Co-Founder & Systems Architect**), their links (GitHub,
+LinkedIn, Repository → `github.com/Samuel777822/incident-agent`, Email → contact@agentdaemon.xyz), "Our Mission" and
+the two buttons ("Get Started with Agent Daemon", "How It Works", now pointing at `incidentagent.agentdaemon.xyz`).
+Portraits are the live page's `/assets/daemon-founder-*.webp`, resized. Founders no longer appear on the homepage.
 
 The tables below describe the **first version** of the site (commit `c9c4c2b`). Their copy is no longer on the
 homepage but stays documented as verified source material.

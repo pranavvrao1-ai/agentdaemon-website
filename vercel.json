@@ -15,11 +15,6 @@
       "permanent": true
     },
     {
-      "source": "/about",
-      "destination": "/#about",
-      "permanent": false
-    },
-    {
       "source": "/how-it-works",
       "destination": "https://incidentagent.agentdaemon.xyz/how-it-works",
       "permanent": true
@@ -223,6 +218,15 @@
     },
     {
       "source": "/images/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=604800"
+        }
+      ]
+    },
+    {
+      "source": "/media/(.*)",
       "headers": [
         {
           "key": "Cache-Control",

@@ -20,9 +20,10 @@ export const site = {
 } as const;
 
 export const nav = [
-  { label: "Products", href: "#products" },
-  { label: "About", href: "#about" },
-  { label: "Contact", href: "#contact" },
+  { label: "Products", href: "/#products" },
+  { label: "Demos", href: "/#demos" },
+  { label: "About", href: "/about" },
+  { label: "Contact", href: "/#contact" },
 ] as const;
 
 export const hero = {
@@ -30,7 +31,7 @@ export const hero = {
   titleSecond: "Systems that deliver.",
   lead: "We build tools that help developers and event organisers do more.",
   primary: { label: "Explore our products", href: "#products" },
-  secondary: { label: "Meet the team", href: "#about" },
+  secondary: { label: "Meet the team", href: "/about" },
 };
 
 type Image = { src: string; width: number; height: number; alt: string };
@@ -97,25 +98,81 @@ export const principles = {
   ],
 };
 
-export const about = {
-  title: "Built by people who like solving difficult problems.",
-  text: "We are a Bengaluru-based team building practical systems for developers, organisers and teams.",
+/** Demo material: every item is a real recording or a frame of one. */
+export const demos = {
+  title: "See them at work.",
+  text: "Real recordings of both products. No mock-ups.",
+  arbiter: {
+    title: "Arbiter, start to finish",
+    text: "One minute: setting up a hackathon, judging progress, and the judges' room on a test event.",
+    video: "/media/arbiter-demo.webm",
+    poster: "/media/arbiter-demo-poster.webp",
+    fallback: "https://arbiter.agentdaemon.xyz/demo",
+    // captions are the demo video's own subtitles at each moment
+    // captions are trimmed from the demo video's own subtitles
+    screens: [
+      { src: "/images/screens/arbiter-setup", title: "Set up", caption: "Organizers set up rounds, what teams submit, and criteria with their weights." },
+      { src: "/images/screens/arbiter-teams", title: "Teams", caption: "Every team gets a short, plain report and a score on the organizer's own criteria." },
+      { src: "/images/screens/arbiter-score", title: "Scores", caption: "Each score out of 10, its weight, and why. Technical words explained in plain English." },
+      { src: "/images/screens/arbiter-brief", title: "Brief", caption: "A five-minute brief: what it is, what works, what doesn't, and the questions worth asking." },
+    ],
+  },
+  daemon: {
+    title: "Agent Daemon walkthrough",
+    text: "A live Python app hits a real checkout bug. Agent Daemon finds the cause and opens a verified fix pull request.",
+    note: "Recorded on an earlier version of Agent Daemon.",
+    youtubeId: "Y3neE_B2d-M",
+    thumb: "/images/screens/agent-daemon-walkthrough",
+  },
+};
+
+/**
+ * The About page, copied from https://agentdaemon.xyz/about (fetched 28 Nov 2026). Text is verbatim.
+ */
+export const aboutPage = {
+  eyebrow: "Meet the Creators",
+  title: "About Us & Co-Founders",
+  intro:
+    "Agent Daemon is created by systems builders and software engineers dedicated to giving developer teams automated, reliable on-call intelligence without the chaos of 3 AM emergencies.",
   founders: [
     {
-      name: "Pranav V Rao",
-      role: "Co-founder & CEO",
-      photo: "/images/people/pranav.webp",
+      name: "Abhay Samuel H",
+      role: "Co-Founder & CTO",
+      photo: "/images/people/abhay-about.webp",
+      bio: [
+        "Abhay is a Computer Science Engineering student at BMSCE, Bangalore, and the technical co-founder of Agent Daemon. He built the core of the product: the monitoring client that reports errors from a customer's app, the incident pipeline, the automated fix pull requests, and the customer and admin portal.",
+        "He also owns testing and quality, with more than 90 automated tests covering the flows end to end. His mission with Agent Daemon is to give small teams without a dedicated on-call engineer an AI one that spots problems, finds the cause, and proposes a fix for a human to review.",
+      ],
       links: [
-        { label: "GitHub", href: "https://github.com/pranavvrao1-ai" },
-        { label: "LinkedIn", href: "https://www.linkedin.com/in/pranav-v-rao-061040393/" },
+        { label: "GitHub", href: "https://github.com/Samuel777822" },
+        { label: "Repository", href: "https://github.com/Samuel777822/incident-agent" },
+        { label: "Email", href: "mailto:contact@agentdaemon.xyz" },
       ],
     },
     {
-      name: "Abhay Samuel H",
-      role: "Co-founder & CTO",
-      photo: "/images/people/abhay.webp",
-      links: [{ label: "GitHub", href: "https://github.com/Samuel777822" }],
+      name: "Pranav V Rao",
+      role: "Co-Founder & Systems Architect",
+      photo: "/images/people/pranav-about.webp",
+      bio: [
+        "Pranav is an AI & ML Engineering student and the co-founder of Agent Daemon. He plays a key role in designing the system architecture and building the backend infrastructure that powers the platform. His contributions include backend development, architecting the system with Codex, developing the uptime monitoring setup, building and integrating the autonomous worker agent, and establishing deployment and automation workflows using Render.",
+        "He also works on backend integrations, system reliability, and connecting the different components that make Agent Daemon function as a unified platform. His mission with Agent Daemon is to build reliable, AI-powered incident response infrastructure that helps smaller development teams monitor applications, investigate failures, and resolve issues more efficiently.",
+        "Beyond technology, he is a defence enthusiast with a keen interest in military technology and its real-world applications.",
+      ],
+      links: [
+        { label: "GitHub", href: "https://github.com/pranavvrao1-ai" },
+        { label: "LinkedIn", href: "https://www.linkedin.com/in/pranav-v-rao-061040393/" },
+        { label: "Repository", href: "https://github.com/Samuel777822/incident-agent" },
+        { label: "Email", href: "mailto:contact@agentdaemon.xyz" },
+      ],
     },
+  ],
+  mission: {
+    title: "Our Mission",
+    text: "Agent Daemon was conceived to eliminate the stress of production emergencies for fast-moving engineering teams. By combining continuous telemetry analysis, intelligent diagnosis, and automated pull requests, we make reliable 24/7 on-call engineering accessible to everyone.",
+  },
+  actions: [
+    { label: "Get Started with Agent Daemon", href: "https://incidentagent.agentdaemon.xyz" },
+    { label: "How It Works", href: "https://incidentagent.agentdaemon.xyz/how-it-works" },
   ],
 };
 

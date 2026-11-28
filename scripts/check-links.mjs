@@ -1,9 +1,11 @@
-// Checks every link in the built site (out/index.html): in-page anchors must exist, files must be in out/,
-// external URLs must answer. Run after `npm run build`:  npm run check-links
+// Checks every link in the built pages (out/index.html, out/about.html): in-page anchors must exist, files must
+// be in out/, external URLs must answer. Run after `npm run build`:  npm run check-links
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 
-const html = readFileSync("out/index.html", "utf8");
+const pages = ["out/index.html", "out/about.html"];
+const html = pages.map((f) => readFileSync(f, "utf8")).join("\n");
+const homeIds = new Set([...readFileSync("out/index.html", "utf8").matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
 const ids = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
 const urls = new Set();
 for (const m of html.matchAll(/\s(?:href|src|srcSet|srcset|content)="([^"]+)"/g)) {
@@ -23,6 +25,7 @@ const report = (ok, u, note) => {
 for (const u of [...urls].sort()) {
   if (u.startsWith("#")) report(u === "#" || ids.has(u.slice(1)), u, "anchor");
   else if (u.startsWith("mailto:")) report(/^mailto:[^@\s]+@[^@\s]+\.[a-z]+$/i.test(u), u);
+  else if (u.startsWith("/#")) report(homeIds.has(u.slice(2)), u, "home anchor");
   else if (u.startsWith("/")) {
     const p = u.split("?")[0];
     report(existsSync(join("out", p)) || existsSync(join("out", p, "index.html")) || existsSync(join("out", p + ".html")), u, "file");
