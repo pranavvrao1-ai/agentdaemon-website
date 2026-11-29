@@ -1,0 +1,559 @@
+"use client";
+
+import { useState, useEffect, useCallback, type FormEvent } from "react";
+import { Plus, Save, Trash2 } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
+import { NotificationBell } from "@/components/admin/NotificationBell";
+import type {
+  ChatSettings,
+  FaqEntry,
+  KnowledgeSource,
+  Profile,
+} from "@/lib/supabase/types";
+
+type SettingsTab = "general" | "ai" | "knowledge" | "faq" | "team";
+
+export default function AdminSettingsPage() {
+  const [activeTab, setActiveTab] = useState<SettingsTab>("general");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+
+  const [welcomeMessage, setWelcomeMessage] = useState(
+    "Hi! I'm the AgentDaemon assistant. How can I help you with Agent Daemon or Arbiter today?",
+  );
+  const [suggestedQuestionsText, setSuggestedQuestionsText] = useState(
+    "How does Agent Daemon guard pushes?\nWhat is Arbiter?\nHow do I contact support?",
+  );
+  const [aiEnabled, setAiEnabled] = useState(true);
+  const [aiProvider, setAiProvider] = useState("openai");
+  const [aiModel, setAiModel] = useState("gpt-4o-mini");
+
+  const [knowledgeSources, setKnowledgeSources] = useState<KnowledgeSource[]>([]);
+  const [newKbTitle, setNewKbTitle] = useState("");
+  const [newKbContent, setNewKbContent] = useState("");
+
+  const [faqEntries, setFaqEntries] = useState<FaqEntry[]>([]);
+  const [newFaqQ, setNewFaqQ] = useState("");
+  const [newFaqA, setNewFaqA] = useState("");
+  const [newFaqCat, setNewFaqCat] = useState("General");
+
+  const [team, setTeam] = useState<Profile[]>([]);
+
+  const getAuthHeaders = useCallback(async (): Promise<Record<string, string>> => {
+    if (
+      !process.env.NEXT_PUBLIC_SUPABASE_URL ||
+      !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+    ) {
+      return {};
+    }
+    const supabase = createClient();
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    if (!session?.access_token) return {};
+    return { Authorization: `Bearer ${session.access_token}` };
+  }, []);
+
+  const loadAll = useCallback(async () => {
+    if (
+      !process.env.NEXT_PUBLIC_SUPABASE_URL ||
+      !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+    ) {
+      setLoading(false);
+      return;
+    }
+
+    try {
+      const supabase = createClient();
+      const [settingsRes, kbRes, faqRes, teamRes] = await Promise.all([
+        supabase.from("chat_settings").select("*").limit(1).maybeSingle(),
+        supabase
+          .from("knowledge_sources")
+          .select("*")
+          .order("created_at", { ascending: false }),
+        supabase
+          .from("faq_entries")
+          .select("*")
+          .order("sort_order", { ascending: true }),
+        supabase.from("profiles").select("*").in("role", ["admin", "agent"]),
+      ]);
+
+      if (settingsRes.data) {
+        const s = settingsRes.data as ChatSettings;
+        setWelcomeMessage(s.welcome_message);
+        setSuggestedQuestionsText((s.suggested_questions ?? []).join("\n"));
+        setAiEnabled(s.ai_enabled);
+        setAiProvider(s.ai_provider);
+        setAiModel(s.ai_model ?? "");
+      }
+
+      if (kbRes.data) setKnowledgeSources(kbRes.data as KnowledgeSource[]);
+      if (faqRes.data) setFaqEntries(faqRes.data as FaqEntry[]);
+      if (teamRes.data) setTeam(teamRes.data as Profile[]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadAll();
+  }, [loadAll]);
+
+  async function handleSaveSettings(e: FormEvent) {
+    e.preventDefault();
+    setSaving(true);
+    setStatusMessage(null);
+    try {
+      const headers = await getAuthHeaders();
+      const suggested_questions = suggestedQuestionsText
+        .split("\n")
+        .map((q) => q.trim())
+        .filter(Boolean);
+
+      const res = await fetch("/api/admin/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", ...headers },
+        body: JSON.stringify({
+          welcome_message: welcomeMessage,
+          suggested_questions,
+          ai_enabled: aiEnabled,
+          ai_provider: aiProvider,
+          ai_model: aiModel || null,
+        }),
+      });
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        setStatusMessage(err.error || "Failed to save settings.");
+      } else {
+        setStatusMessage("Settings saved.");
+      }
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleAddKnowledge(e: FormEvent) {
+    e.preventDefault();
+    if (!newKbTitle.trim() || !newKbContent.trim()) return;
+    setSaving(true);
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch("/api/admin/knowledge", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...headers },
+        body: JSON.stringify({
+          title: newKbTitle.trim(),
+          content: newKbContent.trim(),
+          source_type: "manual",
+          is_active: true,
+        }),
+      });
+      if (res.ok) {
+        setNewKbTitle("");
+        setNewKbContent("");
+        await loadAll();
+      }
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleDeleteKnowledge(id: string) {
+    const headers = await getAuthHeaders();
+    await fetch(`/api/admin/knowledge?id=${id}`, {
+      method: "DELETE",
+      headers,
+    });
+    await loadAll();
+  }
+
+  async function handleAddFaq(e: FormEvent) {
+    e.preventDefault();
+    if (!newFaqQ.trim() || !newFaqA.trim()) return;
+    setSaving(true);
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch("/api/admin/faq", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...headers },
+        body: JSON.stringify({
+          question: newFaqQ.trim(),
+          answer: newFaqA.trim(),
+          category: newFaqCat.trim() || "General",
+          is_published: true,
+          sort_order: faqEntries.length + 1,
+        }),
+      });
+      if (res.ok) {
+        setNewFaqQ("");
+        setNewFaqA("");
+        await loadAll();
+      }
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleDeleteFaq(id: string) {
+    const headers = await getAuthHeaders();
+    await fetch(`/api/admin/faq?id=${id}`, {
+      method: "DELETE",
+      headers,
+    });
+    await loadAll();
+  }
+
+  const tabs: Array<{ key: SettingsTab; label: string }> = [
+    { key: "general", label: "General" },
+    { key: "ai", label: "AI" },
+    { key: "knowledge", label: "Knowledge Base" },
+    { key: "faq", label: "FAQ" },
+    { key: "team", label: "Team" },
+  ];
+
+  return (
+    <div>
+      <header className="admin-header">
+        <div className="admin-header__left">
+          <h1 className="admin-header__title">Settings</h1>
+          <p className="admin-header__subtitle">
+            Configure chatbot behavior, AI provider, knowledge base, and team
+          </p>
+        </div>
+        <div className="admin-header__actions">
+          <NotificationBell />
+        </div>
+      </header>
+
+      <div className="settings-tabs" role="tablist">
+        {tabs.map((tab) => (
+          <button
+            key={tab.key}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === tab.key}
+            className={`settings-tab ${activeTab === tab.key ? "settings-tab--active" : ""}`}
+            onClick={() => {
+              setActiveTab(tab.key);
+              setStatusMessage(null);
+            }}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {loading ? (
+        <div className="settings-panel">
+          <div className="admin-spinner" aria-label="Loading settings" />
+        </div>
+      ) : (
+        <>
+          {activeTab === "general" && (
+            <form className="settings-panel" onSubmit={handleSaveSettings}>
+              <div className="settings-field">
+                <label htmlFor="welcome-msg" className="settings-field__label">
+                  Welcome Message
+                </label>
+                <textarea
+                  id="welcome-msg"
+                  className="settings-field__textarea"
+                  value={welcomeMessage}
+                  onChange={(e) => setWelcomeMessage(e.target.value)}
+                />
+                <span className="settings-field__help">
+                  First message shown to visitors when opening the chat widget.
+                </span>
+              </div>
+
+              <div className="settings-field">
+                <label htmlFor="suggested-qs" className="settings-field__label">
+                  Suggested Questions (one per line)
+                </label>
+                <textarea
+                  id="suggested-qs"
+                  className="settings-field__textarea"
+                  value={suggestedQuestionsText}
+                  onChange={(e) => setSuggestedQuestionsText(e.target.value)}
+                />
+              </div>
+
+              {statusMessage && (
+                <p style={{ fontSize: "0.875rem", color: "var(--gold)", marginBottom: "1rem" }}>
+                  {statusMessage}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                className="admin-btn admin-btn--primary"
+                disabled={saving}
+              >
+                <Save size={15} aria-hidden="true" />
+                <span>{saving ? "Saving..." : "Save General Settings"}</span>
+              </button>
+            </form>
+          )}
+
+          {activeTab === "ai" && (
+            <form className="settings-panel" onSubmit={handleSaveSettings}>
+              <div className="settings-field">
+                <label
+                  style={{ display: "flex", alignItems: "center", gap: "0.6rem", cursor: "pointer" }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={aiEnabled}
+                    onChange={(e) => setAiEnabled(e.target.checked)}
+                  />
+                  <span className="settings-field__label">
+                    Enable AI Auto-Responses
+                  </span>
+                </label>
+                <span className="settings-field__help">
+                  When disabled, all new conversations wait for a human agent.
+                </span>
+              </div>
+
+              <div className="settings-field">
+                <label htmlFor="ai-provider" className="settings-field__label">
+                  AI Provider
+                </label>
+                <select
+                  id="ai-provider"
+                  className="settings-field__select"
+                  value={aiProvider}
+                  onChange={(e) => setAiProvider(e.target.value)}
+                >
+                  <option value="openai">OpenAI</option>
+                  <option value="anthropic">Anthropic</option>
+                  <option value="google">Google Gemini</option>
+                </select>
+              </div>
+
+              <div className="settings-field">
+                <label htmlFor="ai-model" className="settings-field__label">
+                  Model Name
+                </label>
+                <input
+                  id="ai-model"
+                  type="text"
+                  className="settings-field__input"
+                  value={aiModel}
+                  onChange={(e) => setAiModel(e.target.value)}
+                  placeholder="e.g. gpt-4o-mini, claude-3-5-sonnet-latest, gemini-2.0-flash"
+                />
+              </div>
+
+              {statusMessage && (
+                <p style={{ fontSize: "0.875rem", color: "var(--gold)", marginBottom: "1rem" }}>
+                  {statusMessage}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                className="admin-btn admin-btn--primary"
+                disabled={saving}
+              >
+                <Save size={15} aria-hidden="true" />
+                <span>{saving ? "Saving..." : "Save AI Settings"}</span>
+              </button>
+            </form>
+          )}
+
+          {activeTab === "knowledge" && (
+            <div className="settings-panel">
+              <form onSubmit={handleAddKnowledge} style={{ marginBottom: "1.5rem" }}>
+                <div className="settings-field">
+                  <label htmlFor="kb-title" className="settings-field__label">
+                    New Knowledge Source Title
+                  </label>
+                  <input
+                    id="kb-title"
+                    type="text"
+                    className="settings-field__input"
+                    value={newKbTitle}
+                    onChange={(e) => setNewKbTitle(e.target.value)}
+                    placeholder="e.g. Agent Daemon CLI Documentation"
+                  />
+                </div>
+                <div className="settings-field">
+                  <label htmlFor="kb-content" className="settings-field__label">
+                    Content
+                  </label>
+                  <textarea
+                    id="kb-content"
+                    className="settings-field__textarea"
+                    value={newKbContent}
+                    onChange={(e) => setNewKbContent(e.target.value)}
+                    placeholder="Paste documentation or product details..."
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="admin-btn admin-btn--primary admin-btn--sm"
+                  disabled={saving}
+                >
+                  <Plus size={14} aria-hidden="true" />
+                  <span>Add Knowledge Source</span>
+                </button>
+              </form>
+
+              <div className="activity-list">
+                {knowledgeSources.length === 0 ? (
+                  <p style={{ color: "var(--text-3)", fontSize: "0.875rem" }}>
+                    No knowledge sources added yet.
+                  </p>
+                ) : (
+                  knowledgeSources.map((kb) => (
+                    <div key={kb.id} className="activity-item">
+                      <div style={{ minWidth: 0 }}>
+                        <div className="activity-item__title">{kb.title}</div>
+                        <div className="activity-item__desc">{kb.content}</div>
+                      </div>
+                      <button
+                        type="button"
+                        className="admin-btn admin-btn--secondary admin-btn--sm"
+                        onClick={() => handleDeleteKnowledge(kb.id)}
+                        aria-label={`Delete ${kb.title}`}
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          )}
+
+          {activeTab === "faq" && (
+            <div className="settings-panel">
+              <form onSubmit={handleAddFaq} style={{ marginBottom: "1.5rem" }}>
+                <div className="settings-field">
+                  <label htmlFor="faq-q" className="settings-field__label">
+                    Question
+                  </label>
+                  <input
+                    id="faq-q"
+                    type="text"
+                    className="settings-field__input"
+                    value={newFaqQ}
+                    onChange={(e) => setNewFaqQ(e.target.value)}
+                    placeholder="What is Agent Daemon?"
+                  />
+                </div>
+                <div className="settings-field">
+                  <label htmlFor="faq-a" className="settings-field__label">
+                    Answer
+                  </label>
+                  <textarea
+                    id="faq-a"
+                    className="settings-field__textarea"
+                    value={newFaqA}
+                    onChange={(e) => setNewFaqA(e.target.value)}
+                    placeholder="Provide a clear, concise answer..."
+                  />
+                </div>
+                <div className="settings-field">
+                  <label htmlFor="faq-cat" className="settings-field__label">
+                    Category
+                  </label>
+                  <input
+                    id="faq-cat"
+                    type="text"
+                    className="settings-field__input"
+                    value={newFaqCat}
+                    onChange={(e) => setNewFaqCat(e.target.value)}
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="admin-btn admin-btn--primary admin-btn--sm"
+                  disabled={saving}
+                >
+                  <Plus size={14} aria-hidden="true" />
+                  <span>Add FAQ Entry</span>
+                </button>
+              </form>
+
+              <div className="activity-list">
+                {faqEntries.length === 0 ? (
+                  <p style={{ color: "var(--text-3)", fontSize: "0.875rem" }}>
+                    No FAQ entries yet.
+                  </p>
+                ) : (
+                  faqEntries.map((faq) => (
+                    <div key={faq.id} className="activity-item">
+                      <div style={{ minWidth: 0 }}>
+                        <div className="activity-item__title">{faq.question}</div>
+                        <div className="activity-item__desc">{faq.answer}</div>
+                      </div>
+                      <button
+                        type="button"
+                        className="admin-btn admin-btn--secondary admin-btn--sm"
+                        onClick={() => handleDeleteFaq(faq.id)}
+                        aria-label={`Delete ${faq.question}`}
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          )}
+
+          {activeTab === "team" && (
+            <div className="settings-panel">
+              <h2
+                className="activity-section__title"
+                style={{ marginBottom: "1rem" }}
+              >
+                Support Team
+              </h2>
+              {team.length === 0 ? (
+                <div className="activity-list">
+                  <div className="activity-item">
+                    <div>
+                      <div className="activity-item__title">Abhay Samuel H</div>
+                      <div className="activity-item__desc">CTO • Admin</div>
+                    </div>
+                  </div>
+                  <div className="activity-item">
+                    <div>
+                      <div className="activity-item__title">Pranav V Rao</div>
+                      <div className="activity-item__desc">
+                        Systems Architect • Admin
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="activity-list">
+                  {team.map((member) => (
+                    <div key={member.id} className="activity-item">
+                      <div>
+                        <div className="activity-item__title">
+                          {member.display_name || member.name}
+                        </div>
+                        <div className="activity-item__desc">
+                          {member.email}
+                        </div>
+                      </div>
+                      <span className="admin-badge admin-badge--assigned">
+                        {member.role}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

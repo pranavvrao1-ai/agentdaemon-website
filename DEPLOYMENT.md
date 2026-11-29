@@ -1,7 +1,6 @@
 # Deploying agentdaemon.xyz
 
-The site is fully static: `npm run build` writes plain HTML, CSS, fonts and images to `out/`. It needs no server,
-database or secrets.
+The site runs as a standard Next.js 16 application (with `/api/*` route handlers, the AI/live-support chat widget, and the `/admin` support portal).
 
 > **Read section 1 before you touch DNS.** Today `agentdaemon.xyz` *is* the Agent Daemon product (the
 > `incident-agent` app): its sign-in, dashboards, GitHub webhooks and in-app monitors all use that hostname.
@@ -10,13 +9,13 @@ database or secrets.
 ## 0. Build and check locally
 
 ```bash
+cp .env.example .env.local
+# Fill in Supabase, AI provider, and (recommended) Upstash Redis credentials
 npm ci
-npm run build          # type-checks, then writes ./out
-npm run check-links    # every anchor, file and external link in out/index.html
-npx serve out          # or: npm start  → http://localhost:3000
+npx tsx scripts/seed-knowledge.ts
+npm run build          # type-checks and builds .next
+npm start              # → http://localhost:3000
 ```
-
-`check-links` will report the two product subdomains as failing until their DNS exists (section 1).
 
 ## 1. Move the product off the apex first (in the incident-agent and arbiter projects — not this repo)
 
@@ -41,27 +40,23 @@ after the new hostnames answer:
    only the DNS/custom-domain step is needed.
 5. Check `https://incidentagent.agentdaemon.xyz/login`, a push check, and `https://arbiter.agentdaemon.xyz/` before going on.
 
-## 2. Host the static site
+## 2. Host the Next.js application
 
-Any static host works. Vercel is described because `vercel.json` (redirects, headers) is already in the repo.
+Vercel is recommended because `vercel.json` (redirects, security headers) is already configured for it.
 
 ### Vercel
 
-1. Import `agentdaemon-website` as a new project. Framework preset: **Next.js**. Build command `npm run build`,
-   output directory `out` (Next's static export is detected automatically).
-2. Deploy. Check the preview URL (`*.vercel.app`) on desktop and phone.
-3. **Domains:** add `agentdaemon.xyz` (primary) and `www.agentdaemon.xyz` (redirect to primary). Vercel shows the
+1. Import `agentdaemon-website` as a new project. Framework preset: **Next.js**. Build command `npm run build`, default Next.js output (do **not** set output directory to `out`).
+2. Add environment variables in Project Settings → Environment Variables:
+   - `NEXT_PUBLIC_SUPABASE_URL`
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+   - `SUPABASE_SERVICE_ROLE_KEY` (server-only)
+   - `AI_PROVIDER` (`openai` | `anthropic` | `google`), `AI_API_KEY`, optional `AI_MODEL` (server-only)
+   - `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` (server-only; used for distributed IP rate limiting on `POST /api/conversations`. Fallback policy: if unconfigured or unreachable, falls back to the in-memory per-instance rate limiter).
+3. Run `src/lib/supabase/schema.sql` in the Supabase SQL Editor, disable public signups in Supabase Auth, and run `npx tsx scripts/seed-knowledge.ts`.
+4. Deploy. Visit `/admin/setup` once to create both founder accounts, then check the preview URL (`*.vercel.app`) on desktop and phone.
+5. **Domains:** add `agentdaemon.xyz` (primary) and `www.agentdaemon.xyz` (redirect to primary). Vercel shows the
    records: an `A` record for the apex and a `CNAME` for `www`. **Do not change DNS until section 1 is done.**
-
-### Netlify or Cloudflare Pages
-
-Build command `npm run build`, publish directory `out`. `public/_redirects` is copied into `out/` and carries the same
-redirects. (Cloudflare Pages ignores the `www` host rule in that file; use a Cloudflare Redirect Rule for `www` instead.)
-
-### Render (static site)
-
-Build command `npm ci && npm run build`, publish directory `out`. Add the redirects from `vercel.json` under
-Redirects/Rewrites in the dashboard.
 
 ## 3. Redirects shipped with the site
 

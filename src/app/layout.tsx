@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Cinzel, Gloock, Instrument_Sans } from "next/font/google";
 import { site } from "@/content/site";
+import { ChatWidget } from "@/components/chat/ChatWidget";
 import "@/styles/globals.css";
 
 // The three typefaces of the existing Agent Daemon site (theme.py v5): Cinzel for the wordmark and small capitals,
@@ -50,7 +51,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* lets CSS hide not-yet-revealed content only when JavaScript will reveal it */}
         <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />
       </head>
-      <body id="top">{children}</body>
+      <body id="top">
+        {children}
+        <ChatWidget />
+      </body>
     </html>
   );
 }

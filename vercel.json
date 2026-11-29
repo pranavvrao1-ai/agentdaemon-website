@@ -130,16 +130,6 @@
       "permanent": true
     },
     {
-      "source": "/admin",
-      "destination": "https://incidentagent.agentdaemon.xyz/admin",
-      "permanent": true
-    },
-    {
-      "source": "/admin/:path*",
-      "destination": "https://incidentagent.agentdaemon.xyz/admin/:path*",
-      "permanent": true
-    },
-    {
       "source": "/profile/:path*",
       "destination": "https://incidentagent.agentdaemon.xyz/profile/:path*",
       "permanent": true
@@ -152,11 +142,6 @@
     {
       "source": "/review/:path*",
       "destination": "https://incidentagent.agentdaemon.xyz/review/:path*",
-      "permanent": true
-    },
-    {
-      "source": "/api/:path*",
-      "destination": "https://incidentagent.agentdaemon.xyz/api/:path*",
       "permanent": true
     },
     {
