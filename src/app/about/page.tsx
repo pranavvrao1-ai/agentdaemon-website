@@ -3,6 +3,7 @@ import { ArrowUpRight } from "lucide-react";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { Reveal } from "@/components/Reveal";
+import { AboutSculptureDynamic } from "@/components/3d/DynamicScenes";
 import { aboutPage as a } from "@/content/site";
 
 export const metadata: Metadata = {
@@ -18,7 +19,11 @@ export default function AboutPage() {
       <a className="skip" href="#main">Skip to content</a>
       <Header />
       <main id="main">
-        <section className="page-hero">
+        <section className="page-hero page-hero--3d">
+          <div className="about__stage" aria-hidden="true">
+            <AboutSculptureDynamic />
+            <div className="about__scrim" />
+          </div>
           <Reveal className="wrap page-hero__inner">
             <p className="eyebrow">{a.eyebrow}</p>
             <h1 className="h-xl">{a.title}</h1>
@@ -29,7 +34,7 @@ export default function AboutPage() {
         <section className="section founders-page" aria-label="Co-founders">
           <div className="wrap">
             {a.founders.map((f, i) => (
-              <Reveal as="article" className={`founder${i % 2 ? " founder--flip" : ""}`} key={f.name}>
+              <Reveal as="article" className={`founder founder--3d${i % 2 ? " founder--flip" : ""}`} key={f.name}>
                 <div className="founder__photo">
                   <img src={f.photo} width={480} height={480} alt={`Portrait of ${f.name}`} loading={i ? "lazy" : "eager"} decoding="async" />
                 </div>
