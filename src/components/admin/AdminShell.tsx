@@ -1,11 +1,12 @@
 "use client";
 
-import { Suspense, useEffect } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Bell, Inbox, Settings, UserCheck } from "lucide-react";
+import { Bell, Inbox, Settings, UserCheck, WifiOff } from "lucide-react";
 import { AuthGuard } from "./AuthGuard";
 import { AdminSidebar } from "./AdminSidebar";
+import { NotificationBell } from "./NotificationBell";
 
 const PUBLIC_ADMIN_PATHS = ["/admin/login", "/admin/setup"];
 
@@ -47,7 +48,7 @@ function MobileBottomNav() {
         className={`mobile-bottom-nav__item ${isSettings ? "mobile-bottom-nav__item--active" : ""}`}
       >
         <Settings size={20} aria-hidden="true" />
-        <span>Profile</span>
+        <span>Settings</span>
       </Link>
     </nav>
   );
@@ -55,20 +56,31 @@ function MobileBottomNav() {
 
 /**
  * Client shell for /admin routes.
- * Renders public auth routes (/admin/login, /admin/setup) bare,
- * and wraps all other /admin routes with AuthGuard, AdminSidebar, and mobile bottom nav.
+ * Renders public auth routes (/admin/login, /admin/setup) bare while still registering the PWA SW,
+ * and wraps all other /admin routes with AuthGuard, AdminSidebar, MobileAppBar, and MobileBottomNav.
  */
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const [online, setOnline] = useState(true);
   const isPublicAdminRoute = PUBLIC_ADMIN_PATHS.some(
     (p) => pathname === p || pathname?.startsWith(`${p}/`),
   );
 
   useEffect(() => {
-    if (!isPublicAdminRoute && typeof window !== "undefined" && "serviceWorker" in navigator) {
+    if (typeof window === "undefined") return;
+    if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {});
     }
-  }, [isPublicAdminRoute]);
+    setOnline(navigator.onLine);
+    const onOnline = () => setOnline(true);
+    const onOffline = () => setOnline(false);
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
+    return () => {
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
+    };
+  }, []);
 
   if (isPublicAdminRoute) {
     return <>{children}</>;
@@ -82,6 +94,23 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         <Suspense fallback={<aside className="admin-sidebar" />}>
           <AdminSidebar />
         </Suspense>
+
+        <header className="mobile-appbar">
+          <Link href="/admin/conversations" className="mobile-appbar__brand">
+            <img src="/images/crest.webp" width={22} height={22} alt="" />
+            <span>Command Centre</span>
+          </Link>
+          <div className="mobile-appbar__right">
+            {!online && (
+              <span className="mobile-offline-pill" role="status">
+                <WifiOff size={12} aria-hidden="true" />
+                Offline
+              </span>
+            )}
+            <NotificationBell />
+          </div>
+        </header>
+
         <main
           className={`admin-content ${isConversations ? "admin-content--flush" : ""}`}
         >

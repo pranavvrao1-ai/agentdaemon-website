@@ -626,6 +626,20 @@ export default function AdminSettingsPage() {
                   ))}
                 </div>
               )}
+
+              <div className="install-guide" style={{ marginTop: "1.75rem", padding: "1rem", borderRadius: "10px", background: "var(--bg-elev)", border: "1px solid var(--border)" }}>
+                <h3 style={{ fontSize: "0.9375rem", fontWeight: 600, marginBottom: "0.65rem", color: "var(--gold)" }}>
+                  Install Mobile App (Android &amp; iPhone)
+                </h3>
+                <div style={{ display: "grid", gap: "0.75rem", fontSize: "0.8125rem", color: "var(--text-2)", lineHeight: 1.5 }}>
+                  <div>
+                    <strong style={{ color: "var(--text)" }}>Android (Chrome / Edge):</strong> Open <code>https://agentdaemon.xyz/admin</code>, tap the browser menu (⋮), and choose <strong>Install app</strong> or <strong>Add to Home screen</strong>.
+                  </div>
+                  <div>
+                    <strong style={{ color: "var(--text)" }}>iPhone (Safari, iOS 16.4+):</strong> Open <code>https://agentdaemon.xyz/admin</code> in Safari, tap <strong>Share</strong>, and select <strong>Add to Home Screen</strong>. Launch the installed app from your Home Screen, then tap <strong>Enable Push on This Device</strong> above.
+                  </div>
+                </div>
+              </div>
             </div>
           )}
 

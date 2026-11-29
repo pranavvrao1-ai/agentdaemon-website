@@ -22,6 +22,9 @@ const PRODUCT_LABELS: Record<ProductSource, string> = {
 type ChatPanelProps = {
   conversation: Conversation | null;
   messages: Message[];
+  loading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
   onSendMessage: (content: string) => Promise<void>;
   onAssign: () => Promise<void>;
   onResolve: () => Promise<void>;
@@ -52,6 +55,9 @@ function getInitials(name?: string | null): string {
 export function ChatPanel({
   conversation,
   messages,
+  loading = false,
+  error = null,
+  onRetry,
   onSendMessage,
   onAssign,
   onResolve,
@@ -65,6 +71,7 @@ export function ChatPanel({
 }: ChatPanelProps) {
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -86,13 +93,31 @@ export function ChatPanel({
     return (
       <section className="chat-panel" aria-label="Conversation Chat">
         <div className="admin-empty">
-          <MessageSquare size={36} strokeWidth={1.5} aria-hidden="true" />
-          <p style={{ fontWeight: 600, color: "var(--text-2)" }}>
-            Select a conversation
-          </p>
-          <p style={{ fontSize: "0.875rem" }}>
-            Choose a thread from the inbox to view messages and reply.
-          </p>
+          {loading ? (
+            <>
+              <div className="admin-spinner" aria-label="Loading conversation" />
+              <p style={{ fontSize: "0.875rem" }}>Loading conversation...</p>
+            </>
+          ) : error ? (
+            <>
+              <p style={{ fontWeight: 600, color: "#f87171" }}>{error}</p>
+              {onRetry && (
+                <button type="button" className="admin-btn admin-btn--secondary admin-btn--sm" onClick={onRetry}>
+                  Retry
+                </button>
+              )}
+            </>
+          ) : (
+            <>
+              <MessageSquare size={36} strokeWidth={1.5} aria-hidden="true" />
+              <p style={{ fontWeight: 600, color: "var(--text-2)" }}>
+                Select a conversation
+              </p>
+              <p style={{ fontSize: "0.875rem" }}>
+                Choose a thread from the inbox to view messages and reply.
+              </p>
+            </>
+          )}
         </div>
       </section>
     );
@@ -112,10 +137,13 @@ export function ChatPanel({
   async function handleSend() {
     if (!draft.trim() || sending || isResolved) return;
     setSending(true);
+    setActionError(null);
     try {
       const content = draft;
       setDraft("");
       await onSendMessage(content);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Failed to send message");
     } finally {
       setSending(false);
     }
@@ -236,6 +264,17 @@ export function ChatPanel({
           )}
         </div>
       </header>
+
+      {(error || actionError) && (
+        <div className="chat-error-banner" role="alert">
+          <span>{actionError || error}</span>
+          {onRetry && error && (
+            <button type="button" className="admin-btn admin-btn--secondary admin-btn--sm" onClick={onRetry}>
+              Retry
+            </button>
+          )}
+        </div>
+      )}
 
       <div className="chat-messages">
         {messages.map((msg) => {

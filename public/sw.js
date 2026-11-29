@@ -4,10 +4,17 @@
 // SECURITY: Never caches /api/*, /admin/*, or authenticated responses.
 // =============================================================================
 
-const SW_VERSION = "command-centre-v1";
+const SW_VERSION = "command-centre-v2";
+const OFFLINE_ASSETS = ["/offline.html", "/apple-touch-icon.png", "/icon-192.png"];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(self.skipWaiting());
+  event.waitUntil(
+    (async () => {
+      const cache = await caches.open(SW_VERSION);
+      await cache.addAll(OFFLINE_ASSETS).catch(() => {});
+      await self.skipWaiting();
+    })(),
+  );
 });
 
 self.addEventListener("activate", (event) => {
@@ -24,14 +31,25 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
-  // Never intercept or cache API calls, admin pages, or cross-origin requests
+  // Never intercept or cache API calls or cross-origin requests
   if (
     event.request.method !== "GET" ||
     url.origin !== self.location.origin ||
-    url.pathname.startsWith("/api/") ||
-    url.pathname.startsWith("/admin")
+    url.pathname.startsWith("/api/")
   ) {
     return;
+  }
+
+  // For navigation requests (including /admin/*), always go to the network
+  // and fall back ONLY to the static /offline.html shell if offline.
+  // Never cache /admin/* responses.
+  if (event.request.mode === "navigate") {
+    event.respondWith(
+      fetch(event.request).catch(async () => {
+        const cached = await caches.match("/offline.html");
+        return cached || new Response("Offline", { status: 503, headers: { "Content-Type": "text/plain" } });
+      }),
+    );
   }
 });
 
@@ -55,7 +73,7 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     self.registration.showNotification(data.title, {
       body: data.body,
-      icon: "/apple-touch-icon.png",
+      icon: "/icon-192.png",
       badge: "/icon-32.png",
       tag: data.tag,
       renotify: true,

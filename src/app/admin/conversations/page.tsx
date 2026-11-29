@@ -75,6 +75,9 @@ function ConversationsWorkspace() {
     conversation,
     messages,
     notes,
+    loading: convLoading,
+    error: convError,
+    refetch: refetchConversation,
     sendMessage,
     addNote,
     updateStatus,
@@ -173,6 +176,9 @@ function ConversationsWorkspace() {
       <ChatPanel
         conversation={conversation}
         messages={messages}
+        loading={convLoading}
+        error={convError}
+        onRetry={refetchConversation}
         onSendMessage={sendMessage}
         onAssign={handleAssignToMe}
         onResolve={handleResolve}
