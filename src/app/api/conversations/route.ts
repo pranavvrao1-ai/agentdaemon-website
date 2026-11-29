@@ -2,8 +2,15 @@ import { NextRequest, NextResponse } from "next/server";
 import { nanoid } from "nanoid";
 import { createServerClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/auth";
+import { handleCorsOptions, withCors } from "@/lib/cors";
+import { isProductSource, resolveProductSource } from "@/lib/products";
+import { dispatchPushNotifications } from "@/lib/push";
 import { checkDistributedRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 import { isEmail, isOneOf, parseJsonBody, truncate } from "@/lib/validation";
+
+export function OPTIONS(request: NextRequest) {
+  return handleCorsOptions(request);
+}
 
 /**
  * GET /api/conversations
@@ -18,6 +25,7 @@ export async function GET(request: NextRequest) {
     const status = searchParams.get("status");
     const mode = searchParams.get("mode");
     const assignedTo = searchParams.get("assignedTo");
+    const product = searchParams.get("product");
     const limitParam = Number(searchParams.get("limit") ?? "50");
     const offsetParam = Number(searchParams.get("offset") ?? "0");
 
@@ -39,6 +47,9 @@ export async function GET(request: NextRequest) {
     }
     if (assignedTo) {
       query = query.eq("assigned_admin_id", assignedTo);
+    }
+    if (product && isProductSource(product)) {
+      query = query.eq("product_source", product);
     }
 
     const { data, error, count } = await query;
@@ -85,8 +96,18 @@ export async function POST(request: NextRequest) {
       visitorName?: unknown;
       visitorEmail?: unknown;
       visitorId?: unknown;
+      product?: unknown;
       metadata?: unknown;
     }>(request);
+
+    const originCheck = resolveProductSource(request, body?.product);
+    if (!originCheck.ok) {
+      return withCors(
+        request,
+        NextResponse.json({ error: originCheck.error }, { status: 403 }),
+      );
+    }
+    const productSource = originCheck.product;
 
     const visitorName =
       body && typeof body.visitorName === "string" && body.visitorName.trim()
@@ -114,6 +135,7 @@ export async function POST(request: NextRequest) {
         visitor_id: visitorId,
         visitor_name: visitorName,
         visitor_email: visitorEmail,
+        product_source: productSource,
         status: "active",
         mode: "ai",
         metadata,
@@ -165,22 +187,32 @@ export async function POST(request: NextRequest) {
       .limit(1)
       .single();
 
-    return NextResponse.json(
-      {
-        conversation,
-        sessionToken,
-        settings: settings ?? {
-          welcome_message:
-            "Hi there! I'm the Agent Daemon assistant. How can I help you today?",
-          suggested_questions: [
-            "What is Agent Daemon?",
-            "How does Arbiter work?",
-            "How can I get started?",
-          ],
-          ai_enabled: true,
+    await dispatchPushNotifications({
+      conversationId: conversation.id,
+      productSource,
+      eventType: "new_conversation",
+      visitorName,
+    });
+
+    return withCors(
+      request,
+      NextResponse.json(
+        {
+          conversation,
+          sessionToken,
+          settings: settings ?? {
+            welcome_message:
+              "Hi there! I'm the Agent Daemon assistant. How can I help you today?",
+            suggested_questions: [
+              "What is Agent Daemon?",
+              "How does Arbiter work?",
+              "How can I get started?",
+            ],
+            ai_enabled: true,
+          },
         },
-      },
-      { status: 201 },
+        { status: 201 },
+      ),
     );
   } catch (err) {
     console.error("POST /api/conversations error:", err);

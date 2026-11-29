@@ -26,8 +26,9 @@ export function useRealtimeAdmin(callbacks: RealtimeAdminCallbacks) {
     if (!isSupabaseConfigured()) return;
 
     const supabase = createClient();
+    const channelId = `admin-global-realtime-${Math.random().toString(36).slice(2, 10)}`;
     const channel = supabase
-      .channel("admin-global-realtime")
+      .channel(channelId)
       .on(
         "postgres_changes",
         { event: "INSERT", schema: "public", table: "conversations" },

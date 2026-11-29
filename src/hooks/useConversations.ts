@@ -128,8 +128,9 @@ export function useConversations(filter?: ConversationsFilter) {
     if (!isSupabaseConfigured()) return;
 
     const supabase = createClient();
+    const channelId = `admin-conversations-list-${Math.random().toString(36).slice(2, 10)}`;
     const channel = supabase
-      .channel("admin-conversations-list")
+      .channel(channelId)
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "conversations" },

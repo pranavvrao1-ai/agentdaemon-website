@@ -11,7 +11,13 @@ import {
   Send,
   UserCheck,
 } from "lucide-react";
-import type { Conversation, Message } from "@/lib/supabase/types";
+import type { Conversation, Message, ProductSource, Profile } from "@/lib/supabase/types";
+
+const PRODUCT_LABELS: Record<ProductSource, string> = {
+  agentdaemon: "AgentDaemon",
+  arbiter: "Arbiter",
+  "incident-agent": "Incident Agent",
+};
 
 type ChatPanelProps = {
   conversation: Conversation | null;
@@ -19,9 +25,11 @@ type ChatPanelProps = {
   onSendMessage: (content: string) => Promise<void>;
   onAssign: () => Promise<void>;
   onResolve: () => Promise<void>;
+  onReopen?: () => Promise<void>;
   onReturnToAI: () => Promise<void>;
   onExport: () => void;
   currentAdminId?: string;
+  admins?: Profile[];
   onMobileBack?: () => void;
   onToggleMobileDetails?: () => void;
 };
@@ -47,9 +55,11 @@ export function ChatPanel({
   onSendMessage,
   onAssign,
   onResolve,
+  onReopen,
   onReturnToAI,
   onExport,
   currentAdminId,
+  admins,
   onMobileBack,
   onToggleMobileDetails,
 }: ChatPanelProps) {
@@ -92,6 +102,12 @@ export function ChatPanel({
   const isAssignedToMe =
     Boolean(currentAdminId) &&
     conversation.assigned_admin_id === currentAdminId;
+  const assignedAdmin = conversation.assigned_admin_id
+    ? admins?.find((a) => a.id === conversation.assigned_admin_id)
+    : null;
+  const isHandledByOther =
+    Boolean(conversation.assigned_admin_id) && !isAssignedToMe;
+  const productSource: ProductSource = conversation.product_source ?? "agentdaemon";
 
   async function handleSend() {
     if (!draft.trim() || sending || isResolved) return;
@@ -138,11 +154,19 @@ export function ChatPanel({
               <span className="chat-header__name">
                 {conversation.visitor_name || "Anonymous Visitor"}
               </span>
+              <span className={`product-pill product-pill--${productSource}`}>
+                {PRODUCT_LABELS[productSource]}
+              </span>
               <span className={`admin-badge admin-badge--${conversation.status}`}>
                 {conversation.status}
               </span>
               <span className="chat-header__badge">{modeLabel}</span>
             </div>
+            {isHandledByOther && (
+              <span className="chat-header__handler">
+                Currently handled by {assignedAdmin?.display_name || assignedAdmin?.name || "Cofounder"}
+              </span>
+            )}
             {conversation.visitor_email && (
               <span className="chat-header__email">
                 {conversation.visitor_email}
@@ -159,7 +183,7 @@ export function ChatPanel({
               onClick={onAssign}
             >
               <UserCheck size={14} aria-hidden="true" />
-              Assign to Me
+              {isHandledByOther ? "Take Over" : "Assign to Me"}
             </button>
           )}
           {conversation.mode !== "ai" && !isResolved && (
@@ -170,6 +194,15 @@ export function ChatPanel({
             >
               <Bot size={14} aria-hidden="true" />
               Return to AI
+            </button>
+          )}
+          {isResolved && onReopen && (
+            <button
+              type="button"
+              className="admin-btn admin-btn--secondary admin-btn--sm"
+              onClick={onReopen}
+            >
+              Reopen
             </button>
           )}
           {!isResolved && (

@@ -112,7 +112,7 @@ export function useChat(): UseChatReturn {
   const ensureConversation = useCallback(async (): Promise<{ convId: string; token: string }> => {
     if (conversationId && sessionToken) return { convId: conversationId, token: sessionToken };
 
-    const res = await fetch('/api/conversations', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}) });
+    const res = await fetch('/api/conversations', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ product: 'agentdaemon' }) });
     if (!res.ok) throw new Error('Failed to create conversation');
     const data = (await res.json()) as CreateConversationResponse;
     setConversationId(data.conversation.id);
@@ -158,11 +158,15 @@ export function useChat(): UseChatReturn {
       const data = (await res.json()) as ChatResponse;
 
       setMessages((prev) => {
-        // Replace optimistic with server version
-        const updated = prev.map((m) => (m.id === optimistic.id ? { ...data.message, status: 'sent' as const } : m));
-        // Append AI reply if present (backend returns `aiMessage`)
+        // Replace optimistic with server version (and deduplicate by id)
+        const updated = prev.map((m) =>
+          m.id === optimistic.id ? { ...data.message, status: 'sent' as const } : m,
+        );
+        // Append AI reply only if not already added by realtime
         const reply = data.aiMessage ?? data.aiReply;
-        if (reply) updated.push({ ...reply, status: 'sent' as const });
+        if (reply && !updated.some((m) => m.id === reply.id)) {
+          updated.push({ ...reply, status: 'sent' as const });
+        }
         return updated;
       });
       if (data.mode) {

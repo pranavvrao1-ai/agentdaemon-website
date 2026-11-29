@@ -206,6 +206,12 @@ export function ChatWidget() {
           </div>
         )}
         <div>
+          {msg.sender_type === 'admin' && (
+            <div className="chat-msg__sender">
+              <span>{msg.sender_name || 'AgentDaemon Team'}</span>
+              <span className="chat-msg__admin-tag">Admin</span>
+            </div>
+          )}
           <div className="chat-msg__bubble">{msg.content}</div>
           <div className="chat-msg__time">
             {msg.status === 'error' ? 'Failed to send' : formatRelativeTime(msg.created_at)}

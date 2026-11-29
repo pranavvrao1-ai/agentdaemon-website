@@ -30,12 +30,14 @@ export type Profile = {
 
 export type ConversationStatus = "active" | "waiting" | "assigned" | "resolved";
 export type ConversationMode = "ai" | "waiting_human" | "human";
+export type ProductSource = "agentdaemon" | "arbiter" | "incident-agent";
 
 export type Conversation = {
   id: string;
   visitor_id: string | null;
   visitor_name: string | null;
   visitor_email: string | null;
+  product_source: ProductSource;
   status: ConversationStatus;
   mode: ConversationMode;
   assigned_admin_id: string | null;
@@ -151,6 +153,30 @@ export type ChatSettingsUpdate = Partial<Omit<ChatSettings, "id" | "updated_at">
 /* Database interface (Supabase generic)                               */
 /* ------------------------------------------------------------------ */
 
+export type PushSubscriptionRow = {
+  id: string;
+  admin_id: string;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  device_name: string | null;
+  user_agent: string | null;
+  created_at: string;
+  updated_at: string;
+  last_used_at: string | null;
+};
+
+export type NotificationPreferences = {
+  admin_id: string;
+  enabled: boolean;
+  agentdaemon_enabled: boolean;
+  arbiter_enabled: boolean;
+  incident_agent_enabled: boolean;
+  new_message_enabled: boolean;
+  human_request_enabled: boolean;
+  updated_at: string;
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -206,6 +232,20 @@ export type Database = {
         Row: ChatSettings;
         Insert: Omit<ChatSettings, "id" | "updated_at">;
         Update: ChatSettingsUpdate;
+        Relationships: [];
+      };
+      push_subscriptions: {
+        Row: PushSubscriptionRow;
+        Insert: Omit<PushSubscriptionRow, "id" | "created_at" | "updated_at" | "last_used_at"> & {
+          last_used_at?: string | null;
+        };
+        Update: Partial<Omit<PushSubscriptionRow, "id" | "created_at">>;
+        Relationships: [];
+      };
+      notification_preferences: {
+        Row: NotificationPreferences;
+        Insert: Omit<NotificationPreferences, "updated_at">;
+        Update: Partial<Omit<NotificationPreferences, "admin_id" | "updated_at">>;
         Relationships: [];
       };
     };

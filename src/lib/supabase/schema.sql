@@ -380,3 +380,12 @@ create trigger set_updated_at_knowledge_sources
 create trigger set_updated_at_chat_settings
   before update on public.chat_settings
   for each row execute function public.handle_updated_at();
+
+-- =============================================================================
+-- GRANTS (required for Supabase API roles)
+-- =============================================================================
+grant usage on schema public to anon, authenticated, service_role;
+grant all on all tables in schema public to service_role;
+grant all on all sequences in schema public to service_role;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant select on public.faq_entries, public.chat_settings to anon;

@@ -78,8 +78,9 @@ export function useConversation(conversationId: string | null) {
     if (!conversationId || !isSupabaseConfigured()) return;
 
     const supabase = createClient();
+    const channelId = `admin-conv-${conversationId}-${Math.random().toString(36).slice(2, 10)}`;
     const channel = supabase
-      .channel(`admin-conv-${conversationId}`)
+      .channel(channelId)
       .on(
         "postgres_changes",
         {
@@ -198,13 +199,13 @@ export function useConversation(conversationId: string | null) {
   );
 
   const assignAdmin = useCallback(
-    async (adminId: string) => {
+    async (adminId: string, force: boolean = false) => {
       if (!conversationId) return;
       const headers = await getAuthHeaders();
       const res = await fetch(`/api/conversations/${conversationId}/assign`, {
         method: "POST",
         headers: { "Content-Type": "application/json", ...headers },
-        body: JSON.stringify({ adminId }),
+        body: JSON.stringify({ adminId, force }),
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));

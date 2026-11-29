@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { broadcastToConversation, createServerClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/auth";
+import { dispatchPushNotifications } from "@/lib/push";
 import { isUuid, parseJsonBody, validationError } from "@/lib/validation";
 
 type RouteParams = { params: Promise<{ id: string }> };
@@ -70,10 +71,14 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ error: "Conversation not found" }, { status: 404 });
     }
 
+    const isTransfer = Boolean(
+      existing.assigned_admin_id && existing.assigned_admin_id !== targetAdminId,
+    );
+
     await supabase.from("conversation_events").insert({
       conversation_id: id,
       actor_id: auth.user.id,
-      event_type: "conversation_assigned",
+      event_type: isTransfer ? "conversation_transferred" : "conversation_assigned",
       metadata: {
         assignedAdminId: targetAdminId,
         previousAdminId: existing.assigned_admin_id,
@@ -81,6 +86,14 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     });
 
     await broadcastToConversation(id, "mode_change", { mode: "human" });
+    await dispatchPushNotifications({
+      conversationId: id,
+      productSource: conversation.product_source ?? "agentdaemon",
+      eventType: "assigned",
+      visitorName: conversation.visitor_name,
+      assignedAdminId: targetAdminId,
+      excludeAdminId: auth.user.id,
+    });
     return NextResponse.json({ conversation });
   } catch (err) {
     console.error("POST /api/conversations/[id]/assign error:", err);

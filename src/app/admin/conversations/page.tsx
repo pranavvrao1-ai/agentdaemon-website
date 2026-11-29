@@ -9,6 +9,7 @@ import { useConversation } from "@/hooks/useConversation";
 import {
   ConversationInbox,
   type InboxFilterTab,
+  type ProductFilter,
 } from "@/components/admin/ConversationInbox";
 import { ChatPanel } from "@/components/admin/ChatPanel";
 import { DetailsPanel } from "@/components/admin/DetailsPanel";
@@ -24,6 +25,7 @@ function ConversationsWorkspace() {
 
   const [selectedId, setSelectedId] = useState<string | null>(initialConvId);
   const [filterTab, setFilterTab] = useState<InboxFilterTab>("all");
+  const [productFilter, setProductFilter] = useState<ProductFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [admins, setAdmins] = useState<Profile[]>([]);
   const [mobileView, setMobileView] = useState<"inbox" | "chat">("inbox");
@@ -98,8 +100,25 @@ function ConversationsWorkspace() {
   }
 
   async function handleAssignToMe() {
-    if (!user) return;
-    await assignAdmin(user.id);
+    if (!user || !conversation) return;
+    const otherAdminId =
+      conversation.assigned_admin_id && conversation.assigned_admin_id !== user.id
+        ? conversation.assigned_admin_id
+        : null;
+    if (otherAdminId) {
+      const other = admins.find((a) => a.id === otherAdminId);
+      const otherName = other?.display_name || other?.name || "your cofounder";
+      const ok = window.confirm(
+        `This conversation is currently handled by ${otherName}. Take over?`,
+      );
+      if (!ok) return;
+    }
+    await assignAdmin(user.id, Boolean(otherAdminId));
+    await refetch();
+  }
+
+  async function handleReopen() {
+    await updateStatus("active");
     await refetch();
   }
 
@@ -144,6 +163,8 @@ function ConversationsWorkspace() {
         onSelect={handleSelect}
         filter={filterTab}
         onFilterChange={setFilterTab}
+        productFilter={productFilter}
+        onProductFilterChange={setProductFilter}
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
         admins={admins}
@@ -155,9 +176,11 @@ function ConversationsWorkspace() {
         onSendMessage={sendMessage}
         onAssign={handleAssignToMe}
         onResolve={handleResolve}
+        onReopen={handleReopen}
         onReturnToAI={handleReturnToAI}
         onExport={handleExport}
         currentAdminId={user?.id}
+        admins={admins}
         onMobileBack={() => setMobileView("inbox")}
         onToggleMobileDetails={() => setMobileDetailsOpen((prev) => !prev)}
       />
@@ -169,7 +192,7 @@ function ConversationsWorkspace() {
         previousConversations={previousConversations}
         onAddNote={addNote}
         onReassign={async (adminId) => {
-          await assignAdmin(adminId);
+          await assignAdmin(adminId, true);
           await refetch();
         }}
         onSelectConversation={handleSelect}

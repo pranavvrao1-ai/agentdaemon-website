@@ -15,6 +15,7 @@ export default function AdminSetupPage() {
   const [checking, setChecking] = useState(true);
   const [setupRequired, setSetupRequired] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [setupSecret, setSetupSecret] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
 
@@ -72,6 +73,7 @@ export default function AdminSetupPage() {
     setError(null);
 
     if (
+      !setupSecret.trim() ||
       !founder1.name.trim() ||
       !founder1.email.trim() ||
       founder1.password.length < 8 ||
@@ -80,7 +82,7 @@ export default function AdminSetupPage() {
       founder2.password.length < 8
     ) {
       setError(
-        "Please fill in all fields for both admins. Passwords must be at least 8 characters.",
+        "Please enter the bootstrap secret and all fields for both founders. Passwords must be at least 8 characters.",
       );
       return;
     }
@@ -91,6 +93,7 @@ export default function AdminSetupPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          setupSecret: setupSecret.trim(),
           admins: [
             {
               name: founder1.name.trim(),
@@ -182,6 +185,25 @@ export default function AdminSetupPage() {
         )}
 
         <form className="admin-login__form" onSubmit={handleSubmit}>
+          <div className="admin-setup__section">
+            <h2 className="admin-setup__section-title">Bootstrap Authorization</h2>
+            <div className="admin-login__field">
+              <label htmlFor="setup-secret" className="admin-login__label">
+                Bootstrap Secret (ADMIN_SETUP_SECRET)
+              </label>
+              <input
+                id="setup-secret"
+                type="password"
+                className="admin-login__input"
+                placeholder="Enter server-configured bootstrap secret"
+                value={setupSecret}
+                onChange={(e) => setSetupSecret(e.target.value)}
+                required
+                autoComplete="off"
+              />
+            </div>
+          </div>
+
           <div className="admin-setup__section">
             <h2 className="admin-setup__section-title">Admin 1 (CTO)</h2>
             <div className="admin-login__field">

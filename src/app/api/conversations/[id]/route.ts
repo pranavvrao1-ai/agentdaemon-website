@@ -2,9 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { broadcastToConversation, createServerClient } from "@/lib/supabase/server";
 import type { ConversationUpdate } from "@/lib/supabase/types";
 import { requireAdmin, validateSessionToken } from "@/lib/auth";
+import { handleCorsOptions, withCors } from "@/lib/cors";
 import { isOneOf, isUuid, parseJsonBody, validationError } from "@/lib/validation";
 
 type RouteParams = { params: Promise<{ id: string }> };
+
+export function OPTIONS(request: NextRequest) {
+  return handleCorsOptions(request);
+}
 
 /**
  * GET /api/conversations/[id]
@@ -55,10 +60,13 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ error: "Failed to load messages" }, { status: 500 });
     }
 
-    return NextResponse.json({
-      conversation,
-      messages: messages ?? [],
-    });
+    return withCors(
+      request,
+      NextResponse.json({
+        conversation,
+        messages: messages ?? [],
+      }),
+    );
   } catch (err) {
     console.error("GET /api/conversations/[id] error:", err);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });

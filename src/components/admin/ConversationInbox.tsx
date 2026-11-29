@@ -2,9 +2,16 @@
 
 import { Search } from "lucide-react";
 import type { ConversationWithPreview } from "@/hooks/useConversations";
-import type { Profile } from "@/lib/supabase/types";
+import type { ProductSource, Profile } from "@/lib/supabase/types";
 
 export type InboxFilterTab = "all" | "waiting" | "active" | "resolved";
+export type ProductFilter = "all" | ProductSource;
+
+const PRODUCT_LABELS: Record<ProductSource, string> = {
+  agentdaemon: "AgentDaemon",
+  arbiter: "Arbiter",
+  "incident-agent": "Incident Agent",
+};
 
 type ConversationInboxProps = {
   conversations: ConversationWithPreview[];
@@ -12,6 +19,8 @@ type ConversationInboxProps = {
   onSelect: (id: string) => void;
   filter: InboxFilterTab;
   onFilterChange: (filter: InboxFilterTab) => void;
+  productFilter?: ProductFilter;
+  onProductFilterChange?: (product: ProductFilter) => void;
   searchQuery: string;
   onSearchChange: (q: string) => void;
   admins?: Profile[];
@@ -43,6 +52,8 @@ export function ConversationInbox({
   onSelect,
   filter,
   onFilterChange,
+  productFilter = "all",
+  onProductFilterChange,
   searchQuery,
   onSearchChange,
   admins,
@@ -54,8 +65,18 @@ export function ConversationInbox({
     { key: "resolved", label: "Resolved" },
   ];
 
+  const productTabs: Array<{ key: ProductFilter; label: string }> = [
+    { key: "all", label: "All Products" },
+    { key: "agentdaemon", label: "AgentDaemon" },
+    { key: "arbiter", label: "Arbiter" },
+    { key: "incident-agent", label: "Incident Agent" },
+  ];
+
   const filtered = conversations
     .filter((c) => {
+      if (productFilter !== "all" && (c.product_source ?? "agentdaemon") !== productFilter) {
+        return false;
+      }
       if (filter === "waiting") {
         return c.status === "waiting" || c.mode === "waiting_human";
       }
@@ -71,6 +92,7 @@ export function ConversationInbox({
       if (!searchQuery.trim()) return true;
       const q = searchQuery.toLowerCase();
       return (
+        c.id.toLowerCase().includes(q) ||
         (c.visitor_name ?? "").toLowerCase().includes(q) ||
         (c.visitor_email ?? "").toLowerCase().includes(q) ||
         (c.last_message ?? "").toLowerCase().includes(q)
@@ -123,6 +145,21 @@ export function ConversationInbox({
         ))}
       </div>
 
+      {onProductFilterChange && (
+        <div className="inbox__product-tabs" aria-label="Filter by product">
+          {productTabs.map((pt) => (
+            <button
+              key={pt.key}
+              type="button"
+              className={`inbox__product-pill ${productFilter === pt.key ? "inbox__product-pill--active" : ""}`}
+              onClick={() => onProductFilterChange(pt.key)}
+            >
+              {pt.label}
+            </button>
+          ))}
+        </div>
+      )}
+
       <div className="inbox__list">
         {filtered.length === 0 ? (
           <div className="admin-empty" style={{ padding: "2rem 1rem" }}>
@@ -160,6 +197,9 @@ export function ConversationInbox({
                       className={`inbox-item__status inbox-item__status--${conv.status}`}
                       title={`Status: ${conv.status}`}
                     />
+                    <span className={`product-pill product-pill--${conv.product_source ?? "agentdaemon"}`}>
+                      {PRODUCT_LABELS[conv.product_source ?? "agentdaemon"]}
+                    </span>
                     <span style={{ textTransform: "capitalize" }}>
                       {conv.mode === "waiting_human" ? "waiting" : conv.mode}
                     </span>

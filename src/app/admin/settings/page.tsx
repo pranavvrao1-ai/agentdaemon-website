@@ -1,9 +1,10 @@
 "use client";
 
 import { useState, useEffect, useCallback, type FormEvent } from "react";
-import { Plus, Save, Trash2 } from "lucide-react";
+import { Bell, Plus, Save, Smartphone, Trash2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { NotificationBell } from "@/components/admin/NotificationBell";
+import { usePushNotifications } from "@/hooks/usePushNotifications";
 import type {
   ChatSettings,
   FaqEntry,
@@ -11,7 +12,7 @@ import type {
   Profile,
 } from "@/lib/supabase/types";
 
-type SettingsTab = "general" | "ai" | "knowledge" | "faq" | "team";
+type SettingsTab = "general" | "ai" | "knowledge" | "faq" | "notifications" | "team";
 
 export default function AdminSettingsPage() {
   const [activeTab, setActiveTab] = useState<SettingsTab>("general");
@@ -39,6 +40,7 @@ export default function AdminSettingsPage() {
   const [newFaqCat, setNewFaqCat] = useState("General");
 
   const [team, setTeam] = useState<Profile[]>([]);
+  const push = usePushNotifications();
 
   const getAuthHeaders = useCallback(async (): Promise<Record<string, string>> => {
     if (
@@ -210,6 +212,7 @@ export default function AdminSettingsPage() {
     { key: "ai", label: "AI" },
     { key: "knowledge", label: "Knowledge Base" },
     { key: "faq", label: "FAQ" },
+    { key: "notifications", label: "Notifications & Devices" },
     { key: "team", label: "Team" },
   ];
 
@@ -503,6 +506,126 @@ export default function AdminSettingsPage() {
                   ))
                 )}
               </div>
+            </div>
+          )}
+
+          {activeTab === "notifications" && (
+            <div className="settings-panel">
+              <h2 style={{ fontSize: "1rem", fontWeight: 600, marginBottom: "0.75rem" }}>
+                Mobile &amp; Browser Push Notifications
+              </h2>
+
+              {!push.vapidConfigured && (
+                <p style={{ fontSize: "0.875rem", color: "#fbbf24", marginBottom: "1rem" }}>
+                  VAPID keys are not configured on the server yet. Set VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, and VAPID_SUBJECT in environment variables to enable background Web Push.
+                </p>
+              )}
+
+              {push.error && (
+                <p style={{ fontSize: "0.875rem", color: "#f87171", marginBottom: "1rem" }}>
+                  {push.error}
+                </p>
+              )}
+
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem", marginBottom: "1.5rem" }}>
+                <button
+                  type="button"
+                  className="admin-btn admin-btn--primary"
+                  disabled={push.busy || !push.supported || !push.vapidConfigured}
+                  onClick={() => push.subscribeThisDevice()}
+                >
+                  <Bell size={15} />
+                  {push.subscribedEndpoint ? "This Device Registered" : "Enable Push on This Device"}
+                </button>
+                <button
+                  type="button"
+                  className="admin-btn admin-btn--secondary"
+                  disabled={push.busy || push.devices.length === 0 || !push.vapidConfigured}
+                  onClick={async () => {
+                    const res = await push.sendTestPush();
+                    if (res) {
+                      setStatusMessage(`Test push sent: ${res.sent} delivered, ${res.failed} failed.`);
+                    }
+                  }}
+                >
+                  Send Test Push
+                </button>
+              </div>
+
+              {statusMessage && (
+                <p style={{ fontSize: "0.875rem", color: "var(--gold)", marginBottom: "1rem" }}>
+                  {statusMessage}
+                </p>
+              )}
+
+              {push.preferences && (
+                <div style={{ marginBottom: "1.75rem" }}>
+                  <h3 style={{ fontSize: "0.9375rem", fontWeight: 600, marginBottom: "0.75rem" }}>
+                    Your Notification Preferences
+                  </h3>
+                  <div style={{ display: "grid", gap: "0.65rem" }}>
+                    {(
+                      [
+                        ["enabled", "Enable all push notifications"],
+                        ["agentdaemon_enabled", "AgentDaemon website notifications"],
+                        ["arbiter_enabled", "Arbiter notifications"],
+                        ["incident_agent_enabled", "Incident Agent notifications"],
+                        ["human_request_enabled", "Human support requests"],
+                        ["new_message_enabled", "New customer messages & replies"],
+                      ] as const
+                    ).map(([key, label]) => (
+                      <label key={key} style={{ display: "flex", alignItems: "center", gap: "0.6rem", fontSize: "0.875rem", cursor: "pointer" }}>
+                        <input
+                          type="checkbox"
+                          checked={Boolean(push.preferences?.[key])}
+                          disabled={push.busy}
+                          onChange={(e) => push.updatePreferences({ [key]: e.target.checked })}
+                        />
+                        {label}
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <h3 style={{ fontSize: "0.9375rem", fontWeight: 600, marginBottom: "0.75rem" }}>
+                Your Registered Devices ({push.devices.length})
+              </h3>
+              {push.devices.length === 0 ? (
+                <p style={{ fontSize: "0.875rem", color: "var(--text-3)" }}>
+                  No devices registered yet. Open Command Centre on your phone or browser and tap &ldquo;Enable Push on This Device&rdquo;.
+                </p>
+              ) : (
+                <div className="activity-list">
+                  {push.devices.map((dev) => (
+                    <div key={dev.id} className="activity-item">
+                      <div style={{ display: "flex", alignItems: "center", gap: "0.65rem" }}>
+                        <Smartphone size={16} aria-hidden="true" />
+                        <div>
+                          <div className="activity-item__title">
+                            {dev.device_name || "Registered Device"}
+                            {dev.endpoint === push.subscribedEndpoint ? " (This device)" : ""}
+                          </div>
+                          <div className="activity-item__desc">
+                            Added {new Date(dev.created_at).toLocaleDateString()}
+                            {dev.last_used_at ? ` • Last used ${new Date(dev.last_used_at).toLocaleString()}` : ""}
+                          </div>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        className="admin-btn admin-btn--secondary admin-btn--sm"
+                        disabled={push.busy}
+                        onClick={() => push.removeDevice(dev.id, dev.endpoint)}
+                        aria-label="Remove device"
+                      >
+                        <Trash2 size={14} />
+                        Remove
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 

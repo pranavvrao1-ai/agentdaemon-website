@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@/lib/supabase/server";
-import { isEmail, isNonEmptyString, parseJsonBody, truncate, validationError } from "@/lib/validation";
+import { parseJsonBody, validationError } from "@/lib/validation";
+import { runInitialSetup, type SetupAdminInput } from "@/lib/setup-bootstrap";
 
 function isSupabaseConfigured(): boolean {
   return Boolean(
@@ -10,7 +11,7 @@ function isSupabaseConfigured(): boolean {
 
 /**
  * GET /api/admin/setup
- * Returns whether initial admin setup is still required (never exposes admin details).
+ * Returns whether initial admin setup is still required (never exposes admin details or secrets).
  */
 export async function GET() {
   if (!isSupabaseConfigured()) {
@@ -37,17 +38,10 @@ export async function GET() {
   }
 }
 
-type AdminInput = {
-  email?: unknown;
-  password?: unknown;
-  name?: unknown;
-  displayName?: unknown;
-};
-
 /**
  * POST /api/admin/setup
  * Bootstrap the initial founder admin accounts (1 or 2 accounts).
- * Protected: only works when the `profiles` table has zero rows.
+ * Protected by server-only `ADMIN_SETUP_SECRET` + concurrency lock + zero-profile check.
  */
 export async function POST(request: NextRequest) {
   try {
@@ -55,126 +49,116 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Supabase is not configured" }, { status: 503 });
     }
 
-    const supabase = createServerClient();
-
-    // Check if any profiles already exist
-    const { count, error: countError } = await supabase
-      .from("profiles")
-      .select("*", { count: "exact", head: true });
-
-    if (countError) {
-      return NextResponse.json(
-        { error: "Failed to check existing admins" },
-        { status: 500 },
-      );
-    }
-
-    if ((count ?? 0) > 0) {
-      return NextResponse.json(
-        { error: "Setup already completed: admin accounts already exist" },
-        { status: 403 },
-      );
-    }
-
-    const body = await parseJsonBody<AdminInput & { admins?: unknown }>(request);
+    const body = await parseJsonBody<
+      SetupAdminInput & { admins?: unknown; setupSecret?: unknown }
+    >(request);
     if (!body) {
       return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
     }
 
-    const rawAdmins: AdminInput[] = Array.isArray(body.admins)
-      ? (body.admins as AdminInput[])
+    const providedSecret =
+      typeof body.setupSecret === "string"
+        ? body.setupSecret
+        : request.headers.get("x-setup-secret");
+
+    const rawAdmins: SetupAdminInput[] = Array.isArray(body.admins)
+      ? (body.admins as SetupAdminInput[])
       : [body];
 
-    if (rawAdmins.length === 0 || rawAdmins.length > 2) {
-      return validationError({
-        admins: "Provide 1 or 2 initial founder admin accounts",
-      });
-    }
+    const supabase = createServerClient();
 
-    const errors: Record<string, string> = {};
-    const parsedAdmins: Array<{
-      email: string;
-      password: string;
-      name: string;
-      displayName: string;
-    }> = [];
-    const seenEmails = new Set<string>();
+    const result = await runInitialSetup({
+      providedSecret,
+      configuredSecret: process.env.ADMIN_SETUP_SECRET,
+      rawAdmins,
+      store: {
+        claimBootstrap: async () => {
+          const { data, error } = await (
+            supabase as unknown as {
+              rpc: (fn: string) => Promise<{ data: string | null; error: { message?: string } | null }>;
+            }
+          ).rpc("claim_admin_bootstrap");
+          if (error) {
+            throw new Error(error.message || "Bootstrap lock failed");
+          }
+          if (data === "already_completed") return "already_completed";
+          if (data === "in_progress") return "in_progress";
+          return "claimed";
+        },
+        completeBootstrap: async () => {
+          await (
+            supabase as unknown as {
+              from: (t: string) => {
+                update: (v: Record<string, unknown>) => { eq: (c: string, val: number) => Promise<unknown> };
+              };
+            }
+          )
+            .from("admin_bootstrap_state")
+            .update({ completed: true, locked: true })
+            .eq("id", 1);
+        },
+        releaseBootstrap: async () => {
+          await (
+            supabase as unknown as {
+              from: (t: string) => {
+                update: (v: Record<string, unknown>) => { eq: (c: string, val: number) => Promise<unknown> };
+              };
+            }
+          )
+            .from("admin_bootstrap_state")
+            .update({ locked: false, locked_at: null })
+            .eq("id", 1);
+        },
+        countProfiles: async () => {
+          const { count, error } = await supabase
+            .from("profiles")
+            .select("*", { count: "exact", head: true });
+          return { count, error: error?.message ?? null };
+        },
+        createFounder: async (admin) => {
+          const { data: authData, error: authError } = await supabase.auth.admin.createUser({
+            email: admin.email,
+            password: admin.password,
+            email_confirm: true,
+          });
+          if (authError || !authData.user) {
+            return {
+              error: authError?.message || "Failed to create auth user",
+              status: 400,
+            };
+          }
 
-    rawAdmins.forEach((item, idx) => {
-      const prefix = rawAdmins.length > 1 ? `admins.${idx}.` : "";
-      if (!isEmail(item?.email)) errors[`${prefix}email`] = "Valid email is required";
-      if (typeof item?.password !== "string" || item.password.length < 8) {
-        errors[`${prefix}password`] = "Password must be at least 8 characters";
-      }
-      if (!isNonEmptyString(item?.name)) errors[`${prefix}name`] = "Name is required";
+          const { data: profile, error: profileError } = await supabase
+            .from("profiles")
+            .insert({
+              id: authData.user.id,
+              name: admin.name,
+              email: admin.email,
+              role: "admin",
+              display_name: admin.displayName,
+            })
+            .select("*")
+            .single();
 
-      if (isEmail(item?.email) && typeof item?.password === "string" && isNonEmptyString(item?.name)) {
-        const email = item.email.trim().toLowerCase();
-        if (seenEmails.has(email)) {
-          errors[`${prefix}email`] = "Founder emails must be distinct";
-        }
-        seenEmails.add(email);
-        const name = truncate(item.name.trim(), 120);
-        const displayName = isNonEmptyString(item.displayName)
-          ? truncate(item.displayName.trim(), 120)
-          : name;
-        parsedAdmins.push({ email, password: item.password, name, displayName });
-      }
+          if (profileError || !profile) {
+            await supabase.auth.admin.deleteUser(authData.user.id).catch(() => {});
+            return { error: "Failed to create admin profile", status: 500 };
+          }
+
+          return { userId: authData.user.id, profile };
+        },
+        deleteAuthUser: async (userId) => {
+          await supabase.auth.admin.deleteUser(userId);
+        },
+      },
     });
 
-    if (Object.keys(errors).length > 0) {
-      return validationError(errors);
+    if (!result.ok) {
+      if (result.errors) return validationError(result.errors);
+      return NextResponse.json({ error: result.error }, { status: result.status });
     }
 
-    const createdUserIds: string[] = [];
-    const createdProfiles = [];
-
-    for (const admin of parsedAdmins) {
-      const { data: authData, error: authError } = await supabase.auth.admin.createUser({
-        email: admin.email,
-        password: admin.password,
-        email_confirm: true,
-      });
-
-      if (authError || !authData.user) {
-        // Rollback previously created users
-        for (const uid of createdUserIds) {
-          await supabase.auth.admin.deleteUser(uid).catch(() => {});
-        }
-        return NextResponse.json(
-          { error: authError?.message || "Failed to create auth user" },
-          { status: 400 },
-        );
-      }
-
-      createdUserIds.push(authData.user.id);
-
-      const { data: profile, error: profileError } = await supabase
-        .from("profiles")
-        .insert({
-          id: authData.user.id,
-          name: admin.name,
-          email: admin.email,
-          role: "admin",
-          display_name: admin.displayName,
-        })
-        .select("*")
-        .single();
-
-      if (profileError || !profile) {
-        for (const uid of createdUserIds) {
-          await supabase.auth.admin.deleteUser(uid).catch(() => {});
-        }
-        return NextResponse.json(
-          { error: "Failed to create admin profile" },
-          { status: 500 },
-        );
-      }
-
-      createdProfiles.push(profile);
-    }
-
-    return NextResponse.json({ profiles: createdProfiles }, { status: 201 });
+    return NextResponse.json({ profiles: result.profiles }, { status: 201 });
   } catch (err) {
     console.error("POST /api/admin/setup error:", err);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });

@@ -1,9 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { broadcastToConversation, createServerClient } from "@/lib/supabase/server";
 import { requireAdmin, validateSessionToken } from "@/lib/auth";
+import { handleCorsOptions, withCors } from "@/lib/cors";
+import { dispatchPushNotifications } from "@/lib/push";
 import { isEmail, isUuid, parseJsonBody, truncate, validationError } from "@/lib/validation";
 
 type RouteParams = { params: Promise<{ id: string }> };
+
+export function OPTIONS(request: NextRequest) {
+  return handleCorsOptions(request);
+}
 
 /**
  * POST /api/conversations/[id]/takeover
@@ -146,7 +152,14 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     });
 
     await broadcastToConversation(id, "mode_change", { mode: "waiting_human" });
-    return NextResponse.json({ conversation });
+    await dispatchPushNotifications({
+      conversationId: id,
+      productSource: conversation.product_source ?? "agentdaemon",
+      eventType: "human_request",
+      visitorName,
+      assignedAdminId: conversation.assigned_admin_id,
+    });
+    return withCors(request, NextResponse.json({ conversation }));
   } catch (err) {
     console.error("POST /api/conversations/[id]/takeover error:", err);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });

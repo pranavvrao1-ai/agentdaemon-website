@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { broadcastToConversation, createServerClient } from "@/lib/supabase/server";
 import { requireAdmin, validateSessionToken } from "@/lib/auth";
+import { handleCorsOptions, withCors } from "@/lib/cors";
+import { dispatchPushNotifications } from "@/lib/push";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 import {
   isNonEmptyString,
@@ -29,6 +31,10 @@ const HUMAN_ESCALATION_PATTERNS = [
 
 function wantsHumanEscalation(text: string): boolean {
   return HUMAN_ESCALATION_PATTERNS.some((p) => p.test(text));
+}
+
+export function OPTIONS(request: NextRequest) {
+  return handleCorsOptions(request);
 }
 
 /**
@@ -184,12 +190,24 @@ export async function POST(request: NextRequest) {
     if (senderType === "admin" || conversation.mode !== "ai") {
       if (senderType === "admin") {
         await broadcastToConversation(conversationId, "new_message", userMessage);
+      } else {
+        await dispatchPushNotifications({
+          conversationId,
+          productSource: conversation.product_source ?? "agentdaemon",
+          eventType: "new_message",
+          visitorName: conversation.visitor_name,
+          preview: content,
+          assignedAdminId: conversation.assigned_admin_id,
+        });
       }
-      return NextResponse.json({
-        message: userMessage,
-        aiMessage: null,
-        mode: conversation.mode,
-      });
+      return withCors(
+        request,
+        NextResponse.json({
+          message: userMessage,
+          aiMessage: null,
+          mode: conversation.mode,
+        }),
+      );
     }
 
     // ------------------------------------------------------------------
@@ -224,11 +242,23 @@ export async function POST(request: NextRequest) {
         mode: "waiting_human",
       });
 
-      return NextResponse.json({
-        message: userMessage,
-        aiMessage: escalationMsg ?? null,
-        mode: "waiting_human",
+      await dispatchPushNotifications({
+        conversationId,
+        productSource: conversation.product_source ?? "agentdaemon",
+        eventType: "human_request",
+        visitorName: conversation.visitor_name,
+        preview: content,
+        assignedAdminId: conversation.assigned_admin_id,
       });
+
+      return withCors(
+        request,
+        NextResponse.json({
+          message: userMessage,
+          aiMessage: escalationMsg ?? null,
+          mode: "waiting_human",
+        }),
+      );
     }
 
     // ------------------------------------------------------------------
@@ -270,35 +300,66 @@ export async function POST(request: NextRequest) {
     ];
 
     const provider = getProvider();
-    const aiResult = await provider.generateResponse(chatMessages, {
-      model: settings?.ai_model ?? undefined,
-    });
+    let aiContent: string;
+    let aiUsage: { promptTokens: number; completionTokens: number; totalTokens: number } | undefined;
+    let aiDegraded = false;
+
+    try {
+      const aiResult = await provider.generateResponse(chatMessages, {
+        model: process.env.AI_MODEL?.trim() || settings?.ai_model || undefined,
+      });
+      aiContent = aiResult.content;
+      aiUsage = aiResult.usage;
+    } catch (aiErr) {
+      aiDegraded = true;
+      console.error("[chat] AI provider failure:", aiErr instanceof Error ? aiErr.message : aiErr);
+      aiContent =
+        "I'm temporarily unable to generate an AI reply right now, but your message has been saved. Would you like to speak with someone from our team?";
+    }
 
     const { data: aiMessage, error: aiMsgError } = await supabase
       .from("messages")
       .insert({
         conversation_id: conversationId,
         sender_type: "ai",
-        sender_id: provider.name,
+        sender_id: aiDegraded ? "ai-fallback" : provider.name,
         sender_name: "Agent Daemon Assistant",
-        content: aiResult.content,
+        content: aiContent,
       })
       .select("*")
       .single();
 
     if (aiMsgError) {
-      return NextResponse.json(
-        { error: "Failed to store AI response" },
-        { status: 500 },
+      return withCors(
+        request,
+        NextResponse.json(
+          { error: "Failed to store AI response" },
+          { status: 500 },
+        ),
       );
     }
 
-    return NextResponse.json({
-      message: userMessage,
-      aiMessage,
-      mode: conversation.mode,
-      usage: aiResult.usage,
-    });
+    // Notify admins of new message in unassigned AI conversation
+    if (!conversation.assigned_admin_id) {
+      await dispatchPushNotifications({
+        conversationId,
+        productSource: conversation.product_source ?? "agentdaemon",
+        eventType: "new_message",
+        visitorName: conversation.visitor_name,
+        preview: content,
+      });
+    }
+
+    return withCors(
+      request,
+      NextResponse.json({
+        message: userMessage,
+        aiMessage,
+        mode: conversation.mode,
+        usage: aiUsage,
+        aiDegraded,
+      }),
+    );
   } catch (err) {
     console.error("POST /api/chat error:", err);
     return NextResponse.json(
