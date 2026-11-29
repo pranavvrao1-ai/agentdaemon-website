@@ -13,6 +13,7 @@ import {
 } from "@/components/admin/ConversationInbox";
 import { ChatPanel } from "@/components/admin/ChatPanel";
 import { DetailsPanel } from "@/components/admin/DetailsPanel";
+import { useGlobalProduct } from "@/components/admin/ProductContext";
 import type { Profile } from "@/lib/supabase/types";
 
 function ConversationsWorkspace() {
@@ -23,9 +24,14 @@ function ConversationsWorkspace() {
   const { user } = useAdminAuth();
   const { conversations, refetch } = useConversations();
 
+  const { product: globalProduct } = useGlobalProduct();
   const [selectedId, setSelectedId] = useState<string | null>(initialConvId);
   const [filterTab, setFilterTab] = useState<InboxFilterTab>("all");
   const [productFilter, setProductFilter] = useState<ProductFilter>("all");
+
+  useEffect(() => {
+    setProductFilter(globalProduct);
+  }, [globalProduct]);
   const [searchQuery, setSearchQuery] = useState("");
   const [admins, setAdmins] = useState<Profile[]>([]);
   const [mobileView, setMobileView] = useState<"inbox" | "chat">("inbox");

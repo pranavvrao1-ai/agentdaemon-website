@@ -572,6 +572,11 @@ export default function AdminSettingsPage() {
                         ["incident_agent_enabled", "Incident Agent notifications"],
                         ["human_request_enabled", "Human support requests"],
                         ["new_message_enabled", "New customer messages & replies"],
+                        ["website_unavailable_enabled", "Website unavailable alerts"],
+                        ["infra_error_enabled", "Critical infrastructure errors"],
+                        ["unusual_traffic_enabled", "Unusual traffic spikes"],
+                        ["deployment_failed_enabled", "Failed deployment alerts"],
+                        ["api_degraded_enabled", "API degradation alerts"],
                       ] as const
                     ).map(([key, label]) => (
                       <label key={key} style={{ display: "flex", alignItems: "center", gap: "0.6rem", fontSize: "0.875rem", cursor: "pointer" }}>

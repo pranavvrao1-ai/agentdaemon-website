@@ -10,6 +10,11 @@ const DEFAULT_PREFS = {
   incident_agent_enabled: true,
   new_message_enabled: true,
   human_request_enabled: true,
+  website_unavailable_enabled: true,
+  infra_error_enabled: true,
+  unusual_traffic_enabled: true,
+  deployment_failed_enabled: true,
+  api_degraded_enabled: true,
 };
 
 /**
@@ -62,6 +67,11 @@ export async function PATCH(request: NextRequest) {
       "incident_agent_enabled",
       "new_message_enabled",
       "human_request_enabled",
+      "website_unavailable_enabled",
+      "infra_error_enabled",
+      "unusual_traffic_enabled",
+      "deployment_failed_enabled",
+      "api_degraded_enabled",
     ] as const;
 
     const updates: Record<string, boolean> = {};

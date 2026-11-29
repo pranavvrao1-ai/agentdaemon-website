@@ -1,135 +1,232 @@
 "use client";
 
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
-  AlertCircle,
+  Activity,
+  AlertTriangle,
   Bot,
   CheckCircle,
+  Eye,
+  Globe,
   Inbox,
   MessageSquare,
+  RefreshCw,
   UserCheck,
+  Users,
 } from "lucide-react";
-import { useAdminStats } from "@/hooks/useAdminStats";
-import { useConversations } from "@/hooks/useConversations";
-import { StatsCard } from "@/components/admin/StatsCard";
+import { useAdminFetch } from "@/hooks/useAdminFetch";
+import { useGlobalProduct } from "@/components/admin/ProductContext";
 import { NotificationBell } from "@/components/admin/NotificationBell";
 
-function formatRelative(dateStr: string): string {
-  const diff = Math.max(0, Date.now() - new Date(dateStr).getTime());
-  const mins = Math.floor(diff / 60000);
-  if (mins < 1) return "just now";
-  if (mins < 60) return `${mins}m ago`;
-  const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs}h ago`;
-  return `${Math.floor(hrs / 24)}d ago`;
-}
+type TimeRange = "live" | "24h" | "7d" | "30d";
 
-export default function AdminDashboardPage() {
-  const { stats, loading: statsLoading } = useAdminStats();
-  const { conversations, loading: convLoading } = useConversations();
+type AnalyticsResponse = {
+  available: boolean;
+  summary: {
+    liveVisitors: number;
+    uniqueVisitors: number;
+    pageViews: number;
+    sessions: number;
+    openConversations: number;
+    waitingConversations: number;
+    aiHandled: number;
+    humanHandled: number;
+    resolvedConversations: number;
+  };
+  byProduct: Array<{
+    product: "agentdaemon" | "arbiter" | "incident-agent";
+    liveVisitors: number;
+    uniqueVisitors: number;
+    pageViews: number;
+    openConversations: number;
+  }>;
+};
 
-  const recentConversations = conversations.slice(0, 8);
+type WebsitesResponse = {
+  websites: Array<{
+    product: "agentdaemon" | "arbiter" | "incident-agent";
+    name: string;
+    domain: string;
+    probe: { available: boolean; status: number; latencyMs: number; checkedAt: string };
+    activeVisitors: number;
+    openConversations: number;
+  }>;
+};
+
+type HealthResponse = {
+  recentIncidents: Array<{ id: string }>;
+};
+
+export default function AdminOverviewPage() {
+  const adminFetch = useAdminFetch();
+  const { product } = useGlobalProduct();
+  const [range, setRange] = useState<TimeRange>("24h");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [analytics, setAnalytics] = useState<AnalyticsResponse | null>(null);
+  const [websites, setWebsites] = useState<WebsitesResponse["websites"]>([]);
+  const [alertsCount, setAlertsCount] = useState(0);
+
+  const loadOverview = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [aData, wData, hData] = await Promise.all([
+        adminFetch<AnalyticsResponse>(`/api/admin/analytics?product=${product}&range=${range}`),
+        adminFetch<WebsitesResponse>("/api/admin/websites"),
+        adminFetch<HealthResponse>("/api/admin/health"),
+      ]);
+      setAnalytics(aData);
+      setWebsites(wData.websites ?? []);
+      setAlertsCount(hData.recentIncidents?.length ?? 0);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load overview");
+    } finally {
+      setLoading(false);
+    }
+  }, [adminFetch, product, range]);
+
+  useEffect(() => {
+    loadOverview();
+  }, [loadOverview]);
+
+  const s = analytics?.summary;
+  const filteredWebsites =
+    product === "all" ? websites : websites.filter((w) => w.product === product);
 
   return (
-    <div>
-      <header className="admin-header">
-        <div className="admin-header__left">
-          <h1 className="admin-header__title">Overview</h1>
-          <p className="admin-header__subtitle">
-            Live support activity and conversation metrics
-          </p>
+    <div className="ops-page">
+      <header className="ops-header">
+        <div>
+          <h1 className="ops-title">Command Overview</h1>
+          <p className="ops-subtitle">Unified telemetry across AgentDaemon, Arbiter, and Incident Agent</p>
         </div>
-        <div className="admin-header__actions">
-          <NotificationBell />
+        <div className="ops-header__actions">
+          <div className="ops-range-pills" role="group" aria-label="Time range">
+            {(["live", "24h", "7d", "30d"] as const).map((r) => (
+              <button
+                key={r}
+                type="button"
+                className={`ops-pill ${range === r ? "ops-pill--active" : ""}`}
+                onClick={() => setRange(r)}
+              >
+                {r === "live" ? "Live" : r}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            className="admin-btn admin-btn--secondary admin-btn--sm"
+            onClick={loadOverview}
+            disabled={loading}
+            aria-label="Refresh overview"
+          >
+            <RefreshCw size={14} />
+          </button>
+          <span className="ops-desktop-only">
+            <NotificationBell />
+          </span>
         </div>
       </header>
 
-      <div className="stats-grid">
-        <StatsCard
-          label="Total Conversations"
-          value={statsLoading ? "—" : stats.total}
-          icon={<MessageSquare size={17} />}
-        />
-        <StatsCard
-          label="Open Conversations"
-          value={statsLoading ? "—" : stats.open}
-          icon={<Inbox size={17} />}
-        />
-        <StatsCard
-          label="Waiting for Support"
-          value={statsLoading ? "—" : stats.waiting}
-          icon={<AlertCircle size={17} />}
-          alert={stats.waiting > 0}
-        />
-        <StatsCard
-          label="Active Human Chats"
-          value={statsLoading ? "—" : stats.activeHuman}
-          icon={<UserCheck size={17} />}
-        />
-        <StatsCard
-          label="Resolved Conversations"
-          value={statsLoading ? "—" : stats.resolved}
-          icon={<CheckCircle size={17} />}
-        />
-        <StatsCard
-          label="AI-handled Conversations"
-          value={statsLoading ? "—" : stats.aiHandled}
-          icon={<Bot size={17} />}
-        />
-      </div>
+      {error && (
+        <div className="ops-alert ops-alert--error" role="alert">
+          {error}
+        </div>
+      )}
 
-      <section className="activity-section" aria-label="Recent Activity">
-        <div className="activity-section__header">
-          <h2 className="activity-section__title">Recent Activity</h2>
-          <Link
-            href="/admin/conversations"
-            className="admin-btn admin-btn--secondary admin-btn--sm"
-          >
-            Open Inbox
-          </Link>
+      <section className="ops-kpi-grid" aria-label="Global statistics">
+        <div className="ops-kpi">
+          <span className="ops-kpi__label"><Activity size={13} /> Live Visitors</span>
+          <strong className="ops-kpi__val">{loading ? "—" : s?.liveVisitors ?? 0}</strong>
+        </div>
+        <div className="ops-kpi">
+          <span className="ops-kpi__label"><Users size={13} /> Unique Visitors</span>
+          <strong className="ops-kpi__val">{loading ? "—" : s?.uniqueVisitors ?? 0}</strong>
+        </div>
+        <div className="ops-kpi">
+          <span className="ops-kpi__label"><Eye size={13} /> Page Views</span>
+          <strong className="ops-kpi__val">{loading ? "—" : s?.pageViews ?? 0}</strong>
+        </div>
+        <div className="ops-kpi">
+          <span className="ops-kpi__label"><Inbox size={13} /> Open Chats</span>
+          <strong className="ops-kpi__val">{loading ? "—" : s?.openConversations ?? 0}</strong>
+        </div>
+        <div className={`ops-kpi ${(s?.waitingConversations ?? 0) > 0 ? "ops-kpi--warn" : ""}`}>
+          <span className="ops-kpi__label"><MessageSquare size={13} /> Waiting Human</span>
+          <strong className="ops-kpi__val">{loading ? "—" : s?.waitingConversations ?? 0}</strong>
+        </div>
+        <div className="ops-kpi">
+          <span className="ops-kpi__label"><Bot size={13} /> AI Handled</span>
+          <strong className="ops-kpi__val">{loading ? "—" : s?.aiHandled ?? 0}</strong>
+        </div>
+        <div className="ops-kpi">
+          <span className="ops-kpi__label"><UserCheck size={13} /> Human Handled</span>
+          <strong className="ops-kpi__val">{loading ? "—" : s?.humanHandled ?? 0}</strong>
+        </div>
+        <div className="ops-kpi">
+          <span className="ops-kpi__label"><CheckCircle size={13} /> Resolved</span>
+          <strong className="ops-kpi__val">{loading ? "—" : s?.resolvedConversations ?? 0}</strong>
+        </div>
+        <div className={`ops-kpi ${alertsCount > 0 ? "ops-kpi--warn" : ""}`}>
+          <span className="ops-kpi__label"><AlertTriangle size={13} /> Alerts</span>
+          <strong className="ops-kpi__val">{loading ? "—" : alertsCount}</strong>
+        </div>
+      </section>
+
+      <section aria-label="Product status panels">
+        <div className="ops-section-head">
+          <h2>Product Status</h2>
+          <Link href="/admin/websites" className="ops-link">Manage Websites</Link>
         </div>
 
-        {convLoading ? (
-          <div style={{ padding: "2rem", display: "grid", placeItems: "center" }}>
-            <div className="admin-spinner" aria-label="Loading recent activity" />
-          </div>
-        ) : recentConversations.length === 0 ? (
-          <p style={{ color: "var(--text-3)", fontSize: "0.875rem" }}>
-            No conversations recorded yet.
-          </p>
-        ) : (
-          <div className="activity-list">
-            {recentConversations.map((conv) => (
-              <Link
-                key={conv.id}
-                href={`/admin/conversations?id=${conv.id}`}
-                className="activity-item"
-              >
-                <div className="activity-item__main">
-                  <span
-                    className={`inbox-item__status inbox-item__status--${conv.status}`}
-                  />
-                  <div style={{ minWidth: 0 }}>
-                    <div className="activity-item__title">
-                      {conv.visitor_name || "Anonymous Visitor"}
-                    </div>
-                    <div className="activity-item__desc">
-                      {conv.last_message || "Started a conversation"}
-                    </div>
+        <div className="ops-product-grid">
+          {filteredWebsites.map((site) => {
+            const pStats = analytics?.byProduct.find((b) => b.product === site.product);
+            return (
+              <article key={site.product} className={`ops-product-card ops-product-card--${site.product}`}>
+                <div className="ops-product-card__head">
+                  <div>
+                    <h3>{site.name}</h3>
+                    <span className="ops-mono">{site.domain}</span>
                   </div>
-                </div>
-                <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
-                  <span className={`admin-badge admin-badge--${conv.status}`}>
-                    {conv.status}
-                  </span>
-                  <span className="activity-item__time">
-                    {formatRelative(conv.updated_at)}
+                  <span className={`ops-status ${site.probe.available ? "ops-status--ok" : "ops-status--down"}`}>
+                    {site.probe.available ? `Online · ${site.probe.latencyMs}ms` : "Unavailable"}
                   </span>
                 </div>
-              </Link>
-            ))}
-          </div>
-        )}
+
+                <dl className="ops-product-metrics">
+                  <div>
+                    <dt>Live Visitors</dt>
+                    <dd>{pStats?.liveVisitors ?? site.activeVisitors}</dd>
+                  </div>
+                  <div>
+                    <dt>Traffic ({range})</dt>
+                    <dd>{pStats?.pageViews ?? 0}</dd>
+                  </div>
+                  <div>
+                    <dt>Open Chats</dt>
+                    <dd>{pStats?.openConversations ?? site.openConversations}</dd>
+                  </div>
+                  <div>
+                    <dt>HTTP</dt>
+                    <dd>{site.probe.status || "ERR"}</dd>
+                  </div>
+                </dl>
+
+                <div className="ops-product-card__actions">
+                  <Link href="/admin/conversations" className="admin-btn admin-btn--secondary admin-btn--sm">
+                    <MessageSquare size={13} /> Support
+                  </Link>
+                  <Link href="/admin/websites" className="admin-btn admin-btn--secondary admin-btn--sm">
+                    <Globe size={13} /> Controls
+                  </Link>
+                </div>
+              </article>
+            );
+          })}
+        </div>
       </section>
     </div>
   );

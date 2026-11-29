@@ -2,63 +2,102 @@
 
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
-import { Bell, Inbox, Settings, UserCheck, WifiOff } from "lucide-react";
+import { usePathname } from "next/navigation";
+import {
+  BarChart3,
+  Globe,
+  LayoutDashboard,
+  MessageSquare,
+  MoreHorizontal,
+  WifiOff,
+} from "lucide-react";
 import { AuthGuard } from "./AuthGuard";
 import { AdminSidebar } from "./AdminSidebar";
 import { NotificationBell } from "./NotificationBell";
+import { ProductProvider, useGlobalProduct, type GlobalProductFilter } from "./ProductContext";
 
 const PUBLIC_ADMIN_PATHS = ["/admin/login", "/admin/setup"];
 
+const PRODUCT_OPTIONS: Array<{ key: GlobalProductFilter; label: string }> = [
+  { key: "all", label: "All Products" },
+  { key: "agentdaemon", label: "AgentDaemon" },
+  { key: "arbiter", label: "Arbiter" },
+  { key: "incident-agent", label: "Incident Agent" },
+];
+
+function GlobalProductBar() {
+  const { product, setProduct } = useGlobalProduct();
+  return (
+    <div className="global-product-bar" role="group" aria-label="Global product filter">
+      {PRODUCT_OPTIONS.map((opt) => (
+        <button
+          key={opt.key}
+          type="button"
+          className={`global-product-pill global-product-pill--${opt.key} ${product === opt.key ? "global-product-pill--active" : ""}`}
+          onClick={() => setProduct(opt.key)}
+        >
+          {opt.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function MobileBottomNav() {
   const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const filter = searchParams.get("filter");
 
-  const isInbox = pathname === "/admin/conversations" && filter !== "mine";
-  const isAssigned = pathname === "/admin/conversations" && filter === "mine";
   const isOverview = pathname === "/admin";
-  const isSettings = pathname === "/admin/settings";
+  const isAnalytics = pathname === "/admin/analytics";
+  const isWebsites = pathname === "/admin/websites";
+  const isSupport = pathname === "/admin/conversations";
+  const isMore =
+    pathname === "/admin/more" ||
+    pathname === "/admin/infrastructure" ||
+    pathname === "/admin/audit" ||
+    pathname === "/admin/settings" ||
+    pathname === "/admin/visitors";
 
   return (
-    <nav className="mobile-bottom-nav" aria-label="Command Centre Navigation">
-      <Link
-        href="/admin/conversations"
-        className={`mobile-bottom-nav__item ${isInbox ? "mobile-bottom-nav__item--active" : ""}`}
-      >
-        <Inbox size={20} aria-hidden="true" />
-        <span>Inbox</span>
-      </Link>
-      <Link
-        href="/admin/conversations?filter=mine"
-        className={`mobile-bottom-nav__item ${isAssigned ? "mobile-bottom-nav__item--active" : ""}`}
-      >
-        <UserCheck size={20} aria-hidden="true" />
-        <span>Assigned</span>
-      </Link>
+    <nav className="mobile-bottom-nav mobile-bottom-nav--5" aria-label="Command Centre Navigation">
       <Link
         href="/admin"
         className={`mobile-bottom-nav__item ${isOverview ? "mobile-bottom-nav__item--active" : ""}`}
       >
-        <Bell size={20} aria-hidden="true" />
+        <LayoutDashboard size={19} aria-hidden="true" />
         <span>Overview</span>
       </Link>
       <Link
-        href="/admin/settings"
-        className={`mobile-bottom-nav__item ${isSettings ? "mobile-bottom-nav__item--active" : ""}`}
+        href="/admin/analytics"
+        className={`mobile-bottom-nav__item ${isAnalytics ? "mobile-bottom-nav__item--active" : ""}`}
       >
-        <Settings size={20} aria-hidden="true" />
-        <span>Settings</span>
+        <BarChart3 size={19} aria-hidden="true" />
+        <span>Analytics</span>
+      </Link>
+      <Link
+        href="/admin/websites"
+        className={`mobile-bottom-nav__item ${isWebsites ? "mobile-bottom-nav__item--active" : ""}`}
+      >
+        <Globe size={19} aria-hidden="true" />
+        <span>Websites</span>
+      </Link>
+      <Link
+        href="/admin/conversations"
+        className={`mobile-bottom-nav__item ${isSupport ? "mobile-bottom-nav__item--active" : ""}`}
+      >
+        <MessageSquare size={19} aria-hidden="true" />
+        <span>Support</span>
+      </Link>
+      <Link
+        href="/admin/more"
+        className={`mobile-bottom-nav__item ${isMore ? "mobile-bottom-nav__item--active" : ""}`}
+      >
+        <MoreHorizontal size={19} aria-hidden="true" />
+        <span>More</span>
       </Link>
     </nav>
   );
 }
 
-/**
- * Client shell for /admin routes.
- * Renders public auth routes (/admin/login, /admin/setup) bare while still registering the PWA SW,
- * and wraps all other /admin routes with AuthGuard, AdminSidebar, MobileAppBar, and MobileBottomNav.
- */
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [online, setOnline] = useState(true);
@@ -90,36 +129,42 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
   return (
     <AuthGuard>
-      <div className="admin-layout">
-        <Suspense fallback={<aside className="admin-sidebar" />}>
-          <AdminSidebar />
-        </Suspense>
+      <ProductProvider>
+        <div className="admin-layout">
+          <Suspense fallback={<aside className="admin-sidebar" />}>
+            <AdminSidebar />
+          </Suspense>
 
-        <header className="mobile-appbar">
-          <Link href="/admin/conversations" className="mobile-appbar__brand">
-            <img src="/images/crest.webp" width={22} height={22} alt="" />
-            <span>Command Centre</span>
-          </Link>
-          <div className="mobile-appbar__right">
-            {!online && (
-              <span className="mobile-offline-pill" role="status">
-                <WifiOff size={12} aria-hidden="true" />
-                Offline
-              </span>
-            )}
-            <NotificationBell />
+          <header className="mobile-appbar">
+            <Link href="/admin" className="mobile-appbar__brand">
+              <img src="/images/crest.webp" width={22} height={22} alt="" />
+              <span>Command Centre</span>
+            </Link>
+            <div className="mobile-appbar__right">
+              {!online && (
+                <span className="mobile-offline-pill" role="status">
+                  <WifiOff size={12} aria-hidden="true" />
+                  Offline
+                </span>
+              )}
+              <NotificationBell />
+            </div>
+          </header>
+
+          <div className="admin-main-column">
+            <GlobalProductBar />
+            <main
+              className={`admin-content ${isConversations ? "admin-content--flush" : ""}`}
+            >
+              {children}
+            </main>
           </div>
-        </header>
 
-        <main
-          className={`admin-content ${isConversations ? "admin-content--flush" : ""}`}
-        >
-          {children}
-        </main>
-        <Suspense fallback={null}>
-          <MobileBottomNav />
-        </Suspense>
-      </div>
+          <Suspense fallback={null}>
+            <MobileBottomNav />
+          </Suspense>
+        </div>
+      </ProductProvider>
     </AuthGuard>
   );
 }

@@ -6,7 +6,12 @@ export type PushEventType =
   | "new_conversation"
   | "human_request"
   | "new_message"
-  | "assigned";
+  | "assigned"
+  | "website_unavailable"
+  | "infra_error"
+  | "unusual_traffic"
+  | "deployment_failed"
+  | "api_degraded";
 
 export type PushDispatchInput = {
   conversationId: string;
@@ -62,13 +67,42 @@ function buildNotificationPayload(input: PushDispatchInput) {
   } else if (input.eventType === "new_message") {
     title = `${product.name} — New support reply`;
     body = previewText ? `${visitor}: ${previewText}` : `${visitor} replied on ${product.name}.`;
+  } else if (input.eventType === "website_unavailable") {
+    title = `${product.name} — Website unavailable`;
+    body = previewText || `${product.domain} failed its availability health check.`;
+  } else if (input.eventType === "infra_error") {
+    title = `${product.name} — Critical infrastructure error`;
+    body = previewText || `A critical infrastructure error was detected on ${product.name}.`;
+  } else if (input.eventType === "unusual_traffic") {
+    title = `${product.name} — Unusual traffic`;
+    body = previewText || `Unusual traffic spike detected on ${product.domain}.`;
+  } else if (input.eventType === "deployment_failed") {
+    title = `${product.name} — Failed deployment`;
+    body = previewText || `A deployment failure was reported for ${product.name}.`;
+  } else if (input.eventType === "api_degraded") {
+    title = `${product.name} — API degradation`;
+    body = previewText || `API latency or error degradation detected on ${product.name}.`;
   }
+
+  const isInfraEvent = [
+    "website_unavailable",
+    "infra_error",
+    "unusual_traffic",
+    "deployment_failed",
+    "api_degraded",
+  ].includes(input.eventType);
 
   return JSON.stringify({
     title,
     body,
-    tag: `conv-${input.conversationId}-${input.eventType}`,
-    url: `/admin/conversations?id=${input.conversationId}`,
+    tag: isInfraEvent
+      ? `infra-${input.productSource}-${input.eventType}`
+      : `conv-${input.conversationId}-${input.eventType}`,
+    url: isInfraEvent
+      ? input.eventType === "website_unavailable"
+        ? "/admin/websites"
+        : "/admin/infrastructure"
+      : `/admin/conversations?id=${input.conversationId}`,
     conversationId: input.conversationId,
     productSource: input.productSource,
     eventType: input.eventType,
@@ -135,6 +169,11 @@ export async function dispatchPushNotifications(
       ) {
         return false;
       }
+      if (input.eventType === "website_unavailable" && p.website_unavailable_enabled === false) return false;
+      if (input.eventType === "infra_error" && p.infra_error_enabled === false) return false;
+      if (input.eventType === "unusual_traffic" && p.unusual_traffic_enabled === false) return false;
+      if (input.eventType === "deployment_failed" && p.deployment_failed_enabled === false) return false;
+      if (input.eventType === "api_degraded" && p.api_degraded_enabled === false) return false;
       return true;
     });
 

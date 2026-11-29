@@ -174,7 +174,49 @@ export type NotificationPreferences = {
   incident_agent_enabled: boolean;
   new_message_enabled: boolean;
   human_request_enabled: boolean;
+  website_unavailable_enabled?: boolean;
+  infra_error_enabled?: boolean;
+  unusual_traffic_enabled?: boolean;
+  deployment_failed_enabled?: boolean;
+  api_degraded_enabled?: boolean;
   updated_at: string;
+};
+
+export type AnalyticsEventRow = {
+  id: string;
+  product_source: ProductSource;
+  session_id: string;
+  path: string;
+  referrer: string | null;
+  utm_source: string | null;
+  country: string | null;
+  device_type: "desktop" | "tablet" | "mobile";
+  browser: string;
+  created_at: string;
+};
+
+export type WebsiteConfigRow = {
+  product_source: ProductSource;
+  maintenance_mode: boolean;
+  banner_enabled: boolean;
+  banner_text: string;
+  widget_enabled: boolean;
+  feature_flags: Record<string, unknown>;
+  updated_by: string | null;
+  updated_at: string;
+};
+
+export type AuditLogRow = {
+  id: string;
+  product_source: ProductSource | "ecosystem";
+  actor_id: string | null;
+  actor_name: string | null;
+  action: string;
+  target_type: string | null;
+  target_id: string | null;
+  result: "success" | "failure" | "warning";
+  metadata: Record<string, unknown>;
+  created_at: string;
 };
 
 export type Database = {
@@ -246,6 +288,24 @@ export type Database = {
         Row: NotificationPreferences;
         Insert: Omit<NotificationPreferences, "updated_at">;
         Update: Partial<Omit<NotificationPreferences, "admin_id" | "updated_at">>;
+        Relationships: [];
+      };
+      analytics_events: {
+        Row: AnalyticsEventRow;
+        Insert: Omit<AnalyticsEventRow, "id" | "created_at">;
+        Update: never;
+        Relationships: [];
+      };
+      website_configs: {
+        Row: WebsiteConfigRow;
+        Insert: Partial<WebsiteConfigRow> & { product_source: ProductSource };
+        Update: Partial<WebsiteConfigRow>;
+        Relationships: [];
+      };
+      audit_logs: {
+        Row: AuditLogRow;
+        Insert: Omit<AuditLogRow, "id" | "created_at">;
+        Update: never;
         Relationships: [];
       };
     };
