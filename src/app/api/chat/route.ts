@@ -3,7 +3,7 @@ import { broadcastToConversation, createServerClient } from "@/lib/supabase/serv
 import { requireAdmin, validateSessionToken } from "@/lib/auth";
 import { handleCorsOptions, withCors } from "@/lib/cors";
 import { dispatchPushNotifications } from "@/lib/push";
-import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
+import { checkDistributedRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 import {
   isNonEmptyString,
   isOneOf,
@@ -103,8 +103,8 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      // Rate limit: 10 messages per minute per session (in-memory + persistent DB check for serverless)
-      const rateResult = checkRateLimit(
+      // Rate limit: 10 messages per minute per session (Upstash Redis or in-memory + persistent DB check)
+      const rateResult = await checkDistributedRateLimit(
         `chat:${session.session_token}`,
         VISITOR_RATE_LIMIT,
         60_000,
