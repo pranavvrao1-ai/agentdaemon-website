@@ -7,6 +7,11 @@ export const GuardianCrestDynamic = dynamic(
   { ssr: false, loading: () => <div className="hero-3d-fallback" aria-hidden="true" /> },
 );
 
+export const EcosystemWorldDynamic = dynamic(
+  () => import("./EcosystemWorld").then((m) => m.EcosystemWorldScene),
+  { ssr: false, loading: () => <div className="world-3d-fallback" aria-hidden="true" /> },
+);
+
 export const DaemonWorldDynamic = dynamic(
   () => import("./DaemonWorld").then((m) => m.DaemonWorldScene),
   { ssr: false, loading: () => <div className="world-3d-fallback world-3d-fallback--crimson" aria-hidden="true" /> },

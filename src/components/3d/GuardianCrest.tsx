@@ -121,6 +121,20 @@ function CrestAssembly({
     [],
   );
 
+  const titaniumGlass = useMemo(
+    () =>
+      new THREE.MeshPhysicalMaterial({
+        color: "#1b1824",
+        metalness: 0.25,
+        roughness: 0.12,
+        clearcoat: 1,
+        clearcoatRoughness: 0.1,
+        transparent: true,
+        opacity: 0.58,
+      }),
+    [],
+  );
+
   const particleSeeds = useMemo(() => {
     const arr: Array<{ r: number; angle: number; y: number; speed: number; scale: number }> = [];
     for (let i = 0; i < quality.particleCount; i++) {
@@ -232,6 +246,22 @@ function CrestAssembly({
         <mesh ref={innerRingRef} position={[0, 0.04, 0.14]} material={goldTrim}>
           <torusGeometry args={[0.88, 0.014, 12, 56]} />
         </mesh>
+
+        {/* Layered Titanium-Glass Containment Lens & Computational Nodes */}
+        <mesh position={[0, 0.04, 0.28]} material={titaniumGlass}>
+          <torusGeometry args={[1.18, 0.045, 16, 64]} />
+        </mesh>
+        {[0, Math.PI / 3, (2 * Math.PI) / 3, Math.PI, (4 * Math.PI) / 3, (5 * Math.PI) / 3].map(
+          (angle, idx) => (
+            <mesh
+              key={idx}
+              position={[Math.cos(angle) * 1.48, Math.sin(angle) * 1.48 + 0.04, -0.14]}
+              material={idx % 2 === 0 ? goldTrim : crimsonCore}
+            >
+              <octahedronGeometry args={[0.055, 0]} />
+            </mesh>
+          ),
+        )}
 
         {/* Sculptural Metallic Wings (Right & Left) */}
         {WING_SPECS.map((w, idx) => (

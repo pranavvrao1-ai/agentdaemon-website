@@ -1,5 +1,6 @@
 import { Header } from "@/components/Header";
 import { Hero } from "@/components/Hero";
+import { EcosystemSection } from "@/components/EcosystemSection";
 import { Products } from "@/components/Products";
 import { Demos } from "@/components/Demos";
 import { Principles } from "@/components/Principles";
@@ -32,6 +33,7 @@ export default function Home() {
       <Header />
       <main id="main">
         <Hero />
+        <EcosystemSection />
         <Products />
         <Demos />
         <Principles />

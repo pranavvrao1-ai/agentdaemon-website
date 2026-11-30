@@ -2,7 +2,7 @@ import { legal, products, site } from "@/content/site";
 
 export function Footer() {
   return (
-    <footer className="footer">
+    <footer className="footer footer--flagship">
       <div className="wrap">
         <div className="footer__top">
           <div className="footer__brand">
@@ -15,6 +15,7 @@ export function Footer() {
           <nav aria-labelledby="f-products">
             <h2 id="f-products">Products</h2>
             <ul role="list">
+              <li><a href="/#ecosystem">AgentDaemon</a></li>
               {products.map((p) => (
                 <li key={p.id}><a href={p.href} rel="noopener">{p.name}</a></li>
               ))}
@@ -41,7 +42,10 @@ export function Footer() {
             </ul>
           </nav>
         </div>
-        <p className="footer__base">© 2026 {site.name}</p>
+        <div className="footer__base footer__base--flagship">
+          <p>© 2026 {site.name}</p>
+          <p className="footer__coords">{site.location} · Autonomous Systems</p>
+        </div>
       </div>
     </footer>
   );
