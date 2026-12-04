@@ -19,7 +19,6 @@ export const site = {
 } as const;
 
 export const nav = [
-  { label: "Products", href: "/#products" },
   { label: "Demos", href: "/#demos" },
   { label: "About", href: "/about" },
   { label: "Contact", href: "/#contact" },
@@ -28,8 +27,8 @@ export const nav = [
 export const hero = {
   title: "Intelligence that works.",
   titleSecond: "Systems that deliver.",
-  lead: "We build tools that help developers and event organisers do more.",
-  primary: { label: "Explore our products", href: "#products" },
+  lead: "We build tools that help developers, event organisers and GATE students do more.",
+  primary: { label: "Explore our products", href: "#ecosystem" },
   secondary: { label: "Meet the team", href: "/about" },
 };
 
@@ -42,7 +41,6 @@ export type Product = {
   description: string;
   cta: string;
   href: string;
-  storyHref?: string;
   host: string;
   accent: "crimson" | "wine" | "gold";
   image: Image;
@@ -95,7 +93,6 @@ export const products: Product[] = [
       "A free study platform for the GATE Computer Science exam: every past question with a worked answer, timed mock tests, notes and lectures, on a phone or a laptop.",
     cta: "Open GATE HUB",
     href: "https://samuel777822.github.io/GateHub/",
-    storyHref: "/gatehub",
     host: "samuel777822.github.io/GateHub",
     accent: "gold",
     image: {
@@ -219,3 +216,70 @@ export const legal = [
     terms: "https://arbiter.agentdaemon.xyz/terms",
   },
 ] as const;
+
+/**
+ * Homepage chapters, one per product. Every line comes from the product's own sources:
+ *   Incident Agent — its README and How it works page; Arbiter — its How it works page and the founders' brief
+ *   (Dec 2026); GATE HUB — its README and question bank (data/index.json). See CONTENT_SOURCE_MAP.md.
+ */
+export const chapterContent = {
+  ecosystem: {
+    title: "One parent platform. Three products.",
+    text: "AgentDaemon builds and runs each product. Each one has its own job, its own users and its own application.",
+  },
+  incident: {
+    audience: "For developers and small teams",
+    steps: [
+      { title: "Push check", text: "Every push is installed, built, type-checked, tested and started in a sandbox. GitHub shows a ✓ or ✗ on the commit." },
+      { title: "Live error watch", text: "A small monitor in the running app reports crashes, unhandled promise rejections, console errors and failed API calls." },
+      { title: "Fix", text: "The model returns a small patch as text. A policy check allows at most 3 files and 40 lines, and never tests, CI files or secrets." },
+      { title: "Verify", text: "The same sandbox check that failed must now pass before anything reaches your branch." },
+      { title: "Pull request", text: "The fix goes to an agent-daemon/fix branch and a pull request. In Auto mode it merges only once it is proven." },
+    ],
+    legend: "A fault on main sends a fix branch through three sandbox checks before it merges back.",
+  },
+  arbiter: {
+    audience: "For hackathon organisers and judges",
+    steps: [
+      { title: "Ingest", text: "Collects each team's repository, live site and submission for the event." },
+      { title: "Execute", text: "Builds and tests each project on a clean computer, then opens the live site on a laptop and a phone." },
+      { title: "Evaluate", text: "Writes a plain report for each team against the organiser's criteria, with findings and evidence." },
+      { title: "Verdict", text: "Recommends a ranking for judges to review. Judges make the final decision." },
+    ],
+    notes: [
+      "Results are usually ready about 20 minutes after the organiser starts judging.",
+      "Official certificates can be checked by anyone at arbiter.agentdaemon.xyz/verify.",
+    ],
+    legend: "Projects are read one by one as an evaluation sweep passes over them. Block sizes are decorative, not scores.",
+    demoHref: "https://arbiter.agentdaemon.xyz/demo",
+  },
+  gatehub: {
+    audience: "For GATE Computer Science aspirants",
+    by: "A Tech Gates project",
+    stats: [
+      { value: "3,692", label: "past questions" },
+      { value: "15", label: "subjects" },
+      { value: "67", label: "chapters" },
+      { value: "219", label: "topics" },
+      { value: "1987–2026", label: "years" },
+    ],
+    steps: [
+      { title: "Learn", text: "Follow the curriculum, notes and university lecture plans by subject." },
+      { title: "Practise", text: "Solve previous-year questions by topic, each with a worked explanation." },
+      { title: "Test", text: "Take timed GATE-style tests with a question palette and negative marking for MCQs." },
+      { title: "Review", text: "Check records, accuracy and the topics that need more practice." },
+    ],
+    features: [
+      "Learn with Claude: five guided steps for any topic",
+      "A lecture plan for every subject",
+      "Searchable notebook and study timer",
+      "Countdown to your GATE year",
+      "Installs as an app and works offline",
+      "Progress export and import",
+    ],
+    privacy:
+      "Study progress stays in your browser: no account, no cloud sync. Optional analytics stays off until you allow it and never records questions, answers, notes or results.",
+    legend: "Each point is one real GATE CSE question: its slice is its subject and topic, its distance from the centre its year (1987 inside, 2026 outside), its height its difficulty.",
+    guideHref: "https://samuel777822.github.io/GateHub/#/guide",
+  },
+};

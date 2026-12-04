@@ -1,3 +1,6 @@
+> **Superseded (4 Dec 2026).** The homepage is now a sequence of chapters over a 3D field; see `docs/DESIGN.md`.
+> The plan below describes the November 2026 layout and is kept for reference.
+
 # Homepage plan (redesign, November 2026)
 
 > Update: founders moved to their own page, `/about` (copied from agentdaemon.xyz/about). In their place the homepage

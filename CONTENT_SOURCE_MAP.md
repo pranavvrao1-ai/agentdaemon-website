@@ -13,7 +13,21 @@ Sources (captured 28 Nov 2026):
 
 Status: **Exact** = copied word for word. **Trimmed** = exact words, but a sentence or clause left out. **Edited** = reworded or joined (the change is described). **New** = written for this site; only connective or descriptive, no claims.
 
-## Current homepage (redesign, 28 Nov 2026)
+## Current homepage (field redesign, 4 Dec 2026)
+
+The homepage is now one sequence of chapters over a 3D field (docs/DESIGN.md). Headlines, taglines, product
+descriptions, principles and contact lines are the team's copy listed in the next section. New, sourced copy:
+
+| Text | Source | Where |
+| --- | --- | --- |
+| Incident Agent steps: Push check / Live error watch / Fix / Verify / Pull request | Incident Agent README ("Two ways to catch bugs", fix engine), ARCHITECTURE.md (policy: ≤3 files, ≤40 lines, no tests/CI/secrets) | Incident Agent chapter |
+| Arbiter steps: Ingest / Execute / Evaluate / Verdict, "results usually ready about 20 minutes…", "certificates … at arbiter.agentdaemon.xyz/verify" | Founders' brief, Dec 2026 | Arbiter chapter |
+| GATE HUB: 3,692 · 15 · 67 · 219 · 1987–2026; features; privacy note; "A Tech Gates project" | GATE HUB README and `data/index.json` (checked by `npm test`) | GATE HUB chapter (replaces the former /gatehub draft page, which now redirects to `/#gatehub`) |
+| "One parent platform. Three products." / "AgentDaemon builds and runs each product…" | New, descriptive | Ecosystem |
+| Shape legends ("Each point is one real GATE CSE question…", "Block sizes are decorative, not scores") | New, describing the 3D field honestly | Under each product chapter |
+| "We build tools that help developers, event organisers and GATE students do more." | Team's line with "and GATE students" added for the third product | Hero |
+
+## Earlier homepage (redesign, 28 Nov 2026)
 
 The homepage was redesigned to carry much less text. Its headlines, taglines, product descriptions, principles and
 about/contact lines were **supplied by the Agent Daemon team** in the redesign brief and are used exactly as given.

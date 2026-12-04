@@ -32,6 +32,16 @@ const instrument = localFont({
   adjustFontFallback: "Arial",
 });
 
+// GATE HUB's own carved-capital typeface (Tech Gates), used only for GATE HUB's name and figures on the homepage.
+const gatehubDisplay = localFont({
+  src: "../assets/fonts/GateHubDisplay.woff2",
+  weight: "400",
+  style: "normal",
+  variable: "--ff-gatehub",
+  display: "swap",
+  preload: false,
+});
+
 const title = "AgentDaemon — Incident Agent, Arbiter and GATE HUB";
 
 export const metadata: Metadata = {
@@ -67,7 +77,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${cinzel.variable} ${gloock.variable} ${instrument.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`${cinzel.variable} ${gloock.variable} ${instrument.variable} ${gatehubDisplay.variable}`}>
       <head>
         {/* lets CSS hide not-yet-revealed content only when JavaScript will reveal it */}
         <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />

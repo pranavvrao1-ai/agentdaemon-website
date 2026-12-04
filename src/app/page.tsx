@@ -6,6 +6,9 @@ import { Demos } from "@/components/Demos";
 import { Principles } from "@/components/Principles";
 import { Contact } from "@/components/Contact";
 import { Footer } from "@/components/Footer";
+import { FieldStage } from "@/components/field/FieldStage";
+import { ChapterRail } from "@/components/ChapterRail";
+import { RevealObserver } from "@/components/RevealObserver";
 import { products, site } from "@/content/site";
 
 // Structured data: the parent company and its three products, with facts from their current sources.
@@ -28,9 +31,11 @@ const jsonLd = {
 
 export default function Home() {
   return (
-    <>
+    <div className="ad-site">
       <a className="skip" href="#main">Skip to content</a>
+      <FieldStage start="hero" />
       <Header />
+      <ChapterRail />
       <main id="main">
         <Hero />
         <EcosystemSection />
@@ -40,7 +45,8 @@ export default function Home() {
         <Contact />
       </main>
       <Footer />
+      <RevealObserver />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-    </>
+    </div>
   );
 }

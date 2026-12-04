@@ -1,339 +1,173 @@
-"use client";
-
-import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
-import Link from "next/link";
-import { DaemonWorldDynamic, ArbiterWorldDynamic } from "@/components/3d/DynamicScenes";
+import { chapterContent, demos, products, type Product } from "@/content/site";
 import { Picture } from "@/components/Picture";
-import { products } from "@/content/site";
+import { StepFlow } from "@/components/StepFlow";
 
-const INCIDENT_STAGES = [
-  {
-    code: "01",
-    name: "Detect",
-    detail: "Captures failing CI runs, runtime exceptions, and production error traces automatically.",
-  },
-  {
-    code: "02",
-    name: "Isolate",
-    detail: "Maps the exact repository commit, dependency tree, and failing execution surface.",
-  },
-  {
-    code: "03",
-    name: "Reproduce",
-    detail: "Spins up an isolated sandbox container to deterministically trigger the bug.",
-  },
-  {
-    code: "04",
-    name: "Diagnose",
-    detail: "Analyses stack frames and surrounding code context to pinpoint the true root cause.",
-  },
-  {
-    code: "05",
-    name: "Fix",
-    detail: "Authors minimal, idiomatic code patches scoped strictly to the verified defect.",
-  },
-  {
-    code: "06",
-    name: "Verify",
-    detail: "Re-runs the full test suite inside the sandbox to prove the failure is eliminated.",
-  },
-  {
-    code: "07",
-    name: "Ship",
-    detail: "Opens a clean GitHub pull request with reproduction evidence ready for human review.",
-  },
-];
+type Shot = { src: string; width: number; height: number; title: string; caption: string; href?: string };
 
-const ARBITER_STAGES = [
-  {
-    code: "01",
-    name: "Ingest",
-    detail: "Collects each team's repository, live site, and submission for the event.",
-  },
-  {
-    code: "02",
-    name: "Execute",
-    detail: "Builds and tests each project on a clean computer, then opens the live site on a laptop and phone.",
-  },
-  {
-    code: "03",
-    name: "Evaluate",
-    detail: "Creates a plain report for each team against the organiser's criteria, with findings and evidence.",
-  },
-  {
-    code: "04",
-    name: "Verdict",
-    detail: "Recommends a ranking for judges to review. Judges make the final decision.",
-  },
-];
+/** A sideways strip of real product screens. */
+function Evidence({ label, shots, accent }: { label: string; shots: Shot[]; accent: string }) {
+  return (
+    <div className={`evidence acc-${accent}`}>
+      <p className="mono evidence__label">{label}</p>
+      <ul className="evidence__strip" role="list" tabIndex={0} aria-label={label}>
+        {shots.map((s, i) => (
+          <li key={s.src} className="evidence__item">
+            <figure>
+              <div className="evidence__img">
+                <Picture src={s.src} width={s.width} height={s.height} alt={`${s.title}: ${s.caption}`} sizes="(min-width: 64rem) 520px, 82vw" />
+              </div>
+              <figcaption>
+                <span className="mono">{String(i + 1).padStart(2, "0")} · {s.title}</span>
+                {s.caption}
+              </figcaption>
+            </figure>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 
-const GATEHUB_STAGES = [
-  { code: "01", name: "Learn", detail: "Follow curriculum, notes, and university lecture plans by subject." },
-  { code: "02", name: "Practise", detail: "Solve previous-year questions by topic with worked explanations." },
-  { code: "03", name: "Test", detail: "Take timed GATE-style tests with a question palette and negative marking for MCQs." },
-  { code: "04", name: "Review", detail: "Check records, accuracy, and topics that need more practice." },
-];
+function ChapterHead({ p, index, audience }: { p: Product; index: string; audience: string }) {
+  return (
+    <>
+      <p className="kicker reveal">
+        <span>{index}</span>
+        <span>{audience}</span>
+      </p>
+      <h2 className="product__name reveal" id={`${p.id}-title`}>{p.name}</h2>
+      <p className="product__tagline reveal">{p.tagline}</p>
+      <p className="lead reveal">{p.description}</p>
+    </>
+  );
+}
 
-function useScrollProgress(ref: React.RefObject<HTMLElement | null>) {
-  const [progress, setProgress] = useState(0);
-  useEffect(() => {
-    const onScroll = () => {
-      const el = ref.current;
-      if (!el) return;
-      const r = el.getBoundingClientRect();
-      const vh = window.innerHeight || 800;
-      const p = Math.min(1, Math.max(0, (vh - r.top) / (vh + el.offsetHeight)));
-      setProgress(p);
-    };
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    const incidentProduct = products[0];
-  const arbiterProduct = products[1];
-
-  return () => window.removeEventListener("scroll", onScroll);
-  }, [ref]);
-  return progress;
+function Actions({ p, secondary }: { p: Product; secondary?: { label: string; href: string; external?: boolean } }) {
+  return (
+    <div className="product__actions reveal">
+      <a className="btn btn--accent" href={p.href} target="_blank" rel="noopener noreferrer">
+        {p.cta} <ArrowUpRight size={16} aria-hidden="true" />
+      </a>
+      {secondary && (
+        <a
+          className="btn btn--line"
+          href={secondary.href}
+          {...(secondary.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+        >
+          {secondary.label}
+          {secondary.external && <ArrowUpRight size={15} aria-hidden="true" />}
+        </a>
+      )}
+      <span className="mono product__host">{p.host}</span>
+    </div>
+  );
 }
 
 export function Products() {
-  const incidentRef = useRef<HTMLDivElement>(null);
-  const arbiterRef = useRef<HTMLDivElement>(null);
-  const incidentProgress = useScrollProgress(incidentRef);
-  const arbiterProgress = useScrollProgress(arbiterRef);
-
-  const [incidentStage, setIncidentStage] = useState<number>(0);
-  const [arbiterStage, setArbiterStage] = useState<number>(0);
-  const [gatehubStage, setGatehubStage] = useState<number>(0);
-
-  const incidentProduct = products[0];
-  const arbiterProduct = products[1];
-  const gatehubProduct = products[2];
+  const [incident, arbiter, gatehub] = products;
+  const ic = chapterContent.incident;
+  const ac = chapterContent.arbiter;
+  const gc = chapterContent.gatehub;
 
   return (
-    <section id="products" className="section-band products-band">
-      <div className="container">
-        <div className="chapter-header">
-          <span className="chapter-code">02 // FLAGSHIP SYSTEMS</span>
-          <h2 className="section-title">Three products for builders, organizers, and GATE CSE learners.</h2>
+    <div id="products">
+      {/* 02 — Incident Agent */}
+      <section id={incident.id} className="chapter chapter--right product acc-crimson" data-chapter="incident" aria-labelledby={`${incident.id}-title`}>
+        <div className="wrap chapter__inner">
+          <div className="chapter__copy">
+            <ChapterHead p={incident} index="02" audience={ic.audience} />
+            <StepFlow label="How a broken push becomes a verified fix" steps={ic.steps} />
+            <Actions p={incident} secondary={{ label: "Watch the walkthrough", href: "#demos" }} />
+            <p className="legend">{ic.legend}</p>
+          </div>
         </div>
+        <div className="wrap">
+          <Evidence
+            label="Inside Incident Agent"
+            accent="crimson"
+            shots={[
+              { ...incident.image, title: "Architecture", caption: "Connect once; every push and the live app are watched; fixes are sandboxed, tested and pushed." },
+              { src: demos.daemon.thumb, width: 1280, height: 577, title: "Walkthrough", caption: `${demos.daemon.text} ${demos.daemon.note}` },
+            ]}
+          />
+        </div>
+      </section>
 
-        {/* SYSTEM 01 — INCIDENT AGENT */}
-        <article id="incident-agent" ref={incidentRef} className="product-world product-world--crimson">
-          <div className="world-bg-3d" aria-hidden="true">
-            <DaemonWorldDynamic progress={incidentProgress} activeStage={incidentStage} />
+      {/* 03 — Arbiter */}
+      <section id={arbiter.id} className="chapter chapter--left product acc-wine" data-chapter="arbiter" aria-labelledby={`${arbiter.id}-title`}>
+        <div className="wrap chapter__inner">
+          <div className="chapter__copy">
+            <ChapterHead p={arbiter} index="03" audience={ac.audience} />
+            <StepFlow label="From submissions to the judges' decision" steps={ac.steps} />
+            <ul className="notes reveal" role="list">
+              {ac.notes.map((n) => (
+                <li key={n}>{n}</li>
+              ))}
+            </ul>
+            <Actions p={arbiter} secondary={{ label: "View the demo", href: ac.demoHref, external: true }} />
+            <p className="legend">{ac.legend}</p>
           </div>
+        </div>
+        <div className="wrap">
+          <Evidence
+            label="Inside Arbiter · test event, illustrative data"
+            accent="wine"
+            shots={[
+              { ...arbiter.image, title: "Judging room", caption: "Every project read and run. The judges' order decides." },
+              ...demos.arbiter.screens.map((s) => ({ ...s, caption: s.caption.replace(/^Illustrative demo data: /, "") })),
+            ]}
+          />
+        </div>
+      </section>
 
-          <div className="world-grid">
-            <div className="world-copy">
-              <div className="world-kicker-row">
-                <span className="world-index">SYSTEM 01</span>
-                <span className="world-domain">{incidentProduct.host}</span>
-              </div>
-
-              <h3 className="world-title">Incident Agent</h3>
-              <p className="world-tagline">{incidentProduct.tagline}</p>
-              <p className="world-desc">{incidentProduct.description}</p>
-
-              {/* Interactive 7-Stage Pipeline */}
-              <div className="stage-explorer">
-                <span className="stage-explorer-label">
-                  Interactive Pipeline — Select a stage to inspect 3D focus
-                </span>
-                <div className="stage-pills" role="tablist" aria-label="Incident Agent pipeline stages">
-                  {INCIDENT_STAGES.map((st, idx) => (
-                    <button
-                      key={st.code}
-                      type="button"
-                      role="tab"
-                      aria-selected={incidentStage === idx}
-                      className={`stage-pill${incidentStage === idx ? " is-active" : ""}`}
-                      onClick={() => setIncidentStage(idx)}
-                    >
-                      <span>{st.code}</span>
-                      <span>{st.name}</span>
-                    </button>
-                  ))}
+      {/* 04 — GATE HUB */}
+      <section id={gatehub.id} className="chapter chapter--right product gatehub acc-gold" data-chapter="gatehub" aria-labelledby={`${gatehub.id}-title`}>
+        <div className="wrap chapter__inner">
+          <div className="chapter__copy">
+            <p className="kicker reveal">
+              <span>04</span>
+              <span>{gc.audience}</span>
+            </p>
+            <div className="gatehub__brand reveal">
+              <img src="/images/gatehub/emblem.svg" width={64} height={59} alt="GATE HUB emblem" />
+              <h2 className="product__name gatehub__name" id={`${gatehub.id}-title`}>{gatehub.name}</h2>
+            </div>
+            <p className="product__tagline reveal">{gatehub.tagline}</p>
+            <p className="lead reveal">{gatehub.description}</p>
+            <dl className="gatehub__stats reveal">
+              {gc.stats.map((s) => (
+                <div key={s.label}>
+                  <dt>{s.label}</dt>
+                  <dd>{s.value}</dd>
                 </div>
-                <p className="stage-detail">{INCIDENT_STAGES[incidentStage].detail}</p>
-              </div>
-
-              <div className="world-actions">
-                <a
-                  href={incidentProduct.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn-primary"
-                >
-                  <span>{incidentProduct.cta}</span>
-                  <ArrowUpRight size={16} aria-hidden="true" />
-                </a>
-                <a href="#demos" className="btn-ghost">
-                  <span>Watch walkthrough</span>
-                </a>
-              </div>
-            </div>
-
-            <div className="world-visual">
-              <figure className="architectural-frame">
-                <Picture
-                  src={incidentProduct.image.src}
-                  alt={incidentProduct.image.alt}
-                  width={incidentProduct.image.width}
-                  height={incidentProduct.image.height}
-                  sizes="(min-width: 62rem) 560px, 92vw"
-                />
-                <figcaption>
-                  <span>Incident Agent Architecture</span>
-                  <span>Isolated Sandbox → Verified PR</span>
-                </figcaption>
-              </figure>
-            </div>
+              ))}
+            </dl>
+            <StepFlow label="A study flow for every stage" steps={gc.steps} />
+            <ul className="gatehub__features reveal" role="list">
+              {gc.features.map((f) => (
+                <li key={f}>{f}</li>
+              ))}
+            </ul>
+            <Actions p={gatehub} secondary={{ label: "How it works", href: gc.guideHref, external: true }} />
+            <p className="legend">{gc.legend}</p>
+            <p className="gatehub__privacy">
+              {gc.privacy} <span>{gc.by} · part of the AgentDaemon ecosystem.</span>
+            </p>
           </div>
-        </article>
-
-        {/* SYSTEM 02 — ARBITER */}
-        <article id="arbiter" ref={arbiterRef} className="product-world product-world--wine">
-          <div className="world-bg-3d" aria-hidden="true">
-            <ArbiterWorldDynamic progress={arbiterProgress} activeStage={arbiterStage} />
-          </div>
-
-          <div className="world-grid world-grid--reverse">
-            <div className="world-copy">
-              <div className="world-kicker-row">
-                <span className="world-index">SYSTEM 02</span>
-                <span className="world-domain">{arbiterProduct.host}</span>
-              </div>
-
-              <h3 className="world-title">{arbiterProduct.name}</h3>
-              <p className="world-tagline">{arbiterProduct.tagline}</p>
-              <p className="world-desc">{arbiterProduct.description}</p>
-              <p className="product-principle">Judges decide; Arbiter recommends.</p>
-
-              {/* Interactive 4-Stage Judging Flow */}
-              <div className="stage-explorer">
-                <span className="stage-explorer-label">
-                  Judging Protocol — Select a stage to orbit 3D arena
-                </span>
-                <div className="stage-pills" role="tablist" aria-label="Arbiter judging stages">
-                  {ARBITER_STAGES.map((st, idx) => (
-                    <button
-                      key={st.code}
-                      type="button"
-                      role="tab"
-                      aria-selected={arbiterStage === idx}
-                      className={`stage-pill${arbiterStage === idx ? " is-active" : ""}`}
-                      onClick={() => setArbiterStage(idx)}
-                    >
-                      <span>{st.code}</span>
-                      <span>{st.name}</span>
-                    </button>
-                  ))}
-                </div>
-                <p className="stage-detail">{ARBITER_STAGES[arbiterStage].detail}</p>
-              </div>
-
-              <div className="world-actions">
-                <a
-                  href={arbiterProduct.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn-primary"
-                >
-                  <span>{arbiterProduct.cta}</span>
-                  <ArrowUpRight size={16} aria-hidden="true" />
-                </a>
-                <a href="#demos" className="btn-ghost">
-                  <span>View judging demo</span>
-                </a>
-              </div>
-            </div>
-
-            <div className="world-visual">
-              <figure className="architectural-frame">
-                <Picture
-                  src={arbiterProduct.image.src}
-                  alt={arbiterProduct.image.alt}
-                  width={arbiterProduct.image.width}
-                  height={arbiterProduct.image.height}
-                  sizes="(min-width: 62rem) 560px, 92vw"
-                />
-                <figcaption>
-                  <span>Arbiter Judging Room</span>
-                  <span>Live Execution &amp; Rubric Evidence</span>
-                </figcaption>
-              </figure>
-            </div>
-          </div>
-        </article>
-
-        {/* SYSTEM 03 — GATE HUB */}
-        <article id="gatehub" className="product-world product-world--gatehub">
-          <div className="world-grid">
-            <div className="world-copy">
-              <div className="world-kicker-row">
-                <span className="world-index">SYSTEM 03</span>
-                <span className="world-domain">samuel777822.github.io/GateHub</span>
-              </div>
-
-              <h3 className="world-title">{gatehubProduct.name}</h3>
-              <p className="world-tagline">{gatehubProduct.tagline}</p>
-              <p className="world-desc">{gatehubProduct.description}</p>
-
-              <div className="stage-explorer">
-                <span className="stage-explorer-label">A study flow for every stage of preparation</span>
-                <div className="stage-pills" role="tablist" aria-label="GATE HUB study flow">
-                  {GATEHUB_STAGES.map((stage, idx) => (
-                    <button
-                      key={stage.code}
-                      type="button"
-                      role="tab"
-                      aria-selected={gatehubStage === idx}
-                      className={`stage-pill${gatehubStage === idx ? " is-active" : ""}`}
-                      onClick={() => setGatehubStage(idx)}
-                    >
-                      <span>{stage.code}</span>
-                      <span>{stage.name}</span>
-                    </button>
-                  ))}
-                </div>
-                <p className="stage-detail">{GATEHUB_STAGES[gatehubStage].detail}</p>
-              </div>
-
-              <div className="world-actions">
-                <a
-                  href={gatehubProduct.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn-primary"
-                >
-                  <span>Explore GATE HUB</span>
-                  <ArrowUpRight size={16} aria-hidden="true" />
-                </a>
-                <Link href="/gatehub" className="btn-ghost">
-                  <span>How it works</span>
-                </Link>
-              </div>
-            </div>
-
-            <div className="world-visual">
-              <figure className="architectural-frame">
-                <Picture
-                  src={gatehubProduct.image.src}
-                  alt={gatehubProduct.image.alt}
-                  width={gatehubProduct.image.width}
-                  height={gatehubProduct.image.height}
-                  sizes="(min-width: 62rem) 560px, 92vw"
-                />
-                <figcaption>
-                  <span>GATE HUB Study Hall</span>
-                  <span>Free for every aspirant</span>
-                </figcaption>
-              </figure>
-            </div>
-          </div>
-        </article>
-      </div>
-    </section>
+        </div>
+        <div className="wrap">
+          <Evidence
+            label="Inside GATE HUB"
+            accent="gold"
+            shots={[
+              { ...gatehub.image, title: "Study hall", caption: "Home: the exam countdown, the subjects and your progress." },
+              ...demos.gatehub.screens,
+            ]}
+          />
+        </div>
+      </section>
+    </div>
   );
 }
+

@@ -12,6 +12,7 @@ This repository is only the parent site. It does not contain or change either pr
 npm ci
 npm run dev           # http://localhost:3000
 npm run build         # static export to ./out
+npm test              # unit, field and GATE HUB contract tests
 npm run check-links   # after a build
 ```
 
@@ -22,11 +23,13 @@ Node 20 or newer. Stack: Next.js (static export), React, TypeScript, hand-writte
 | Path | What |
 | --- | --- |
 | `src/content/site.ts` | **All copy**, each block marked with its source |
-| `src/components/` | Header, Reveal, DemoVideo, YouTubeDemo (client); Hero, Products, Demos, Principles, Contact, Footer, Picture |
+| `src/components/` | Header, StepFlow, EcosystemSection, ChapterRail, RevealObserver, YouTubeDemo (client); Hero, Products, Demos, Principles, Contact, Footer, Picture |
+| `src/components/field/` | The 3D field behind the public pages — see `docs/DESIGN.md` |
 | `src/app/about/` | The About page, copied from agentdaemon.xyz/about |
 | `public/media/` | Arbiter demo video (WebM) and its poster |
 | `src/styles/tokens.css` | Colours, type, spacing |
-| `src/styles/globals.css` | Layout and components |
+| `src/styles/globals.css` | Shared base rules (also seen by /admin) |
+| `src/styles/site.css` | Public visual system, scoped under `.ad-site` |
 | `src/app/` | Page, metadata, `robots.txt`, `sitemap.xml`, 404 |
 | `public/images/` | Pre-optimised product images (AVIF + WebP, two sizes), portraits, crest |
 | `content/source/` | Raw copy extracted from agentdaemon.xyz, Arbiter and the incident-agent repo |

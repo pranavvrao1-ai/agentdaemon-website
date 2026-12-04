@@ -1,17 +1,38 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { Header } from "@/components/Header";
+import { Footer } from "@/components/Footer";
+import { FieldStage } from "@/components/field/FieldStage";
+import { products } from "@/content/site";
 
-export const metadata: Metadata = { title: "Page not found — Agent Daemon", robots: { index: false } };
+export const metadata: Metadata = { title: "Page not found — AgentDaemon", robots: { index: false } };
 
 export default function NotFound() {
   return (
-    <main className="wrap notfound">
-      <p className="eyebrow">404</p>
-      <h1 className="h-lg">This page is not here.</h1>
-      <p>
-        Looking for a product? <a href="https://incidentagent.agentdaemon.xyz">Agent Daemon</a> and{" "}
-        <a href="https://arbiter.agentdaemon.xyz">Arbiter</a> have their own sites. Or go back to the{" "}
-        <a href="/">Agent Daemon home page</a>.
-      </p>
-    </main>
+    <div className="ad-site">
+      <FieldStage start="quiet" />
+      <Header />
+      <main id="main" className="wrap nf" data-chapter="quiet">
+        <p className="kicker">
+          <span>404</span>
+          <span>Page not found</span>
+        </p>
+        <h1>This page is not here.</h1>
+        <p>
+          Looking for a product?{" "}
+          {products.map((p, i) => (
+            <span key={p.id}>
+              <a href={p.href}>{p.name}</a>
+              {i < products.length - 2 ? ", " : i === products.length - 2 ? " and " : ""}
+            </span>
+          ))}{" "}
+          each have their own site.
+        </p>
+        <p>
+          <Link className="btn btn--light" href="/">Back to AgentDaemon</Link>
+        </p>
+      </main>
+      <Footer />
+    </div>
   );
 }

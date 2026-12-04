@@ -46,6 +46,8 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   async redirects() {
     return [
+      // GATE HUB is presented on the homepage; the earlier /gatehub draft page now points there.
+      { source: "/gatehub", destination: "/#gatehub", permanent: false },
       ...PRODUCT_REDIRECT_PATHS.map((source) => ({
         source,
         destination: `${INCIDENT_AGENT_ORIGIN}${source}`,
