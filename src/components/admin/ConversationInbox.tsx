@@ -4,13 +4,14 @@ import { Search } from "lucide-react";
 import type { ConversationWithPreview } from "@/hooks/useConversations";
 import type { ProductSource, Profile } from "@/lib/supabase/types";
 
-export type InboxFilterTab = "all" | "waiting" | "active" | "resolved";
+export type InboxFilterTab = "all" | "unread" | "waiting" | "active" | "resolved";
 export type ProductFilter = "all" | ProductSource;
 
 const PRODUCT_LABELS: Record<ProductSource, string> = {
   agentdaemon: "AgentDaemon",
   arbiter: "Arbiter",
   "incident-agent": "Incident Agent",
+  gatehub: "GATE HUB",
 };
 
 type ConversationInboxProps = {
@@ -60,8 +61,9 @@ export function ConversationInbox({
 }: ConversationInboxProps) {
   const tabs: Array<{ key: InboxFilterTab; label: string }> = [
     { key: "all", label: "All" },
-    { key: "waiting", label: "Waiting" },
-    { key: "active", label: "Active" },
+    { key: "unread", label: "Unread" },
+    { key: "waiting", label: "Human" },
+    { key: "active", label: "Open" },
     { key: "resolved", label: "Resolved" },
   ];
 
@@ -70,12 +72,16 @@ export function ConversationInbox({
     { key: "agentdaemon", label: "AgentDaemon" },
     { key: "arbiter", label: "Arbiter" },
     { key: "incident-agent", label: "Incident Agent" },
+    { key: "gatehub", label: "GATE HUB" },
   ];
 
   const filtered = conversations
     .filter((c) => {
       if (productFilter !== "all" && (c.product_source ?? "agentdaemon") !== productFilter) {
         return false;
+      }
+      if (filter === "unread") {
+        return (c.unread_count ?? 0) > 0;
       }
       if (filter === "waiting") {
         return c.status === "waiting" || c.mode === "waiting_human";
@@ -205,9 +211,11 @@ export function ConversationInbox({
                     </span>
                     {hasUnread && (
                       <span
-                        className="inbox-item__unread"
-                        title="Unread message"
-                      />
+                        className="inbox-item__unread-badge"
+                        title={`${conv.unread_count} unread`}
+                      >
+                        {conv.unread_count}
+                      </span>
                     )}
                   </div>
 

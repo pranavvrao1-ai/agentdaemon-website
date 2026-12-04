@@ -40,7 +40,34 @@ export default function AdminSettingsPage() {
   const [newFaqCat, setNewFaqCat] = useState("General");
 
   const [team, setTeam] = useState<Profile[]>([]);
+  const [lastDelivery, setLastDelivery] = useState<{
+    deliveryId: string;
+    sent: number;
+    failed: number;
+    reason?: string;
+    deliveries?: Array<{ deviceName: string; host: string; ok: boolean; statusCode: number; reason?: string }>;
+  } | null>(null);
+  const [receipts, setReceipts] = useState<
+    Array<{ id: string; stage: string; result: string; metadata: Record<string, unknown>; created_at: string }>
+  >([]);
   const push = usePushNotifications();
+
+  useEffect(() => {
+    if (!lastDelivery?.deliveryId) return;
+    let active = true;
+    const poll = async () => {
+      const rows = await push.fetchReceipts(lastDelivery.deliveryId);
+      if (active) setReceipts(rows);
+    };
+    poll();
+    const timer = setInterval(poll, 1500);
+    const stop = setTimeout(() => clearInterval(timer), 15000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+      clearTimeout(stop);
+    };
+  }, [lastDelivery?.deliveryId, push]);
 
   const getAuthHeaders = useCallback(async (): Promise<Record<string, string>> => {
     if (
@@ -527,7 +554,7 @@ export default function AdminSettingsPage() {
                 </p>
               )}
 
-              <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem", marginBottom: "1.5rem" }}>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem", marginBottom: "1.25rem" }}>
                 <button
                   type="button"
                   className="admin-btn admin-btn--primary"
@@ -542,13 +569,34 @@ export default function AdminSettingsPage() {
                   className="admin-btn admin-btn--secondary"
                   disabled={push.busy || push.devices.length === 0 || !push.vapidConfigured}
                   onClick={async () => {
-                    const res = await push.sendTestPush();
+                    setReceipts([]);
+                    const res = await push.sendTestPush({ minimal: true });
                     if (res) {
-                      setStatusMessage(`Test push sent: ${res.sent} delivered, ${res.failed} failed.`);
+                      setLastDelivery(res);
+                      setStatusMessage(
+                        `Minimal test push (${res.deliveryId?.slice(0, 8)}): ${res.sent} accepted by push service, ${res.failed} rejected.`,
+                      );
                     }
                   }}
                 >
-                  Send Test Push
+                  Send Minimal Test Push
+                </button>
+                <button
+                  type="button"
+                  className="admin-btn admin-btn--secondary"
+                  disabled={push.busy || push.devices.length === 0 || !push.vapidConfigured}
+                  onClick={async () => {
+                    setReceipts([]);
+                    const res = await push.sendTestPush({ minimal: false });
+                    if (res) {
+                      setLastDelivery(res);
+                      setStatusMessage(
+                        `Full test push (${res.deliveryId?.slice(0, 8)}): ${res.sent} accepted by push service, ${res.failed} rejected.`,
+                      );
+                    }
+                  }}
+                >
+                  Send Full Test Push
                 </button>
               </div>
 
@@ -557,6 +605,85 @@ export default function AdminSettingsPage() {
                   {statusMessage}
                 </p>
               )}
+
+              <div style={{ padding: "1rem", borderRadius: "10px", background: "var(--bg-elev)", border: "1px solid var(--border)", marginBottom: "1.5rem", display: "grid", gap: "0.85rem" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.5rem" }}>
+                  <h3 style={{ fontSize: "0.9375rem", fontWeight: 600, color: "var(--gold)" }}>
+                    Device &amp; Delivery Diagnostics
+                  </h3>
+                  <button
+                    type="button"
+                    className="admin-btn admin-btn--secondary admin-btn--sm"
+                    onClick={() => push.refresh()}
+                  >
+                    Refresh
+                  </button>
+                </div>
+
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "0.55rem", fontSize: "0.78rem" }}>
+                  <div><strong>Permission:</strong> {push.permission}</div>
+                  <div><strong>SW Active:</strong> {push.diagnostics.swActive ? "Yes" : "No"}</div>
+                  <div><strong>SW Version:</strong> {push.diagnostics.swVersion || "Unknown"}</div>
+                  <div><strong>SW Scope:</strong> {push.diagnostics.swScope || "—"}</div>
+                  <div><strong>Controller:</strong> {push.diagnostics.swControllerActive ? "Active" : "None"}</div>
+                  <div><strong>Local FP:</strong> {push.diagnostics.localFingerprint || "None"}</div>
+                  <div>
+                    <strong>Server Match:</strong>{" "}
+                    <span style={{ color: push.diagnostics.subscriptionMatched ? "#4ade80" : "#fbbf24" }}>
+                      {push.diagnostics.subscriptionMatched ? "SUBSCRIPTION_MATCHED" : "MISMATCH / NOT SAVED"}
+                    </span>
+                  </div>
+                </div>
+
+                {lastDelivery && (
+                  <div style={{ borderTop: "1px solid var(--border)", paddingTop: "0.75rem", fontSize: "0.78rem", display: "grid", gap: "0.4rem" }}>
+                    <div><strong>Delivery ID:</strong> <code>{lastDelivery.deliveryId}</code></div>
+                    {(lastDelivery.deliveries ?? []).map((d, idx) => (
+                      <div key={idx}>
+                        <strong>{d.deviceName}</strong> ({d.host}) →{" "}
+                        <span style={{ color: d.ok ? "#4ade80" : "#f87171" }}>
+                          {d.ok ? `FCM_ACCEPTED (HTTP ${d.statusCode})` : `FCM_REJECTED (HTTP ${d.statusCode} ${d.reason || ""})`}
+                        </span>
+                      </div>
+                    ))}
+                    <div style={{ marginTop: "0.25rem" }}>
+                      <strong>Browser Lifecycle Receipts:</strong>{" "}
+                      {receipts.length === 0 ? (
+                        <span style={{ color: "var(--text-3)" }}>Waiting for service worker receipt...</span>
+                      ) : (
+                        <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem", marginTop: "0.35rem" }}>
+                          {receipts.map((r) => (
+                            <span
+                              key={r.id}
+                              style={{
+                                padding: "0.18rem 0.5rem",
+                                borderRadius: "999px",
+                                fontSize: "0.7rem",
+                                background: r.result === "failure" ? "rgb(217 37 47 / 0.18)" : "rgb(34 197 94 / 0.15)",
+                                color: r.result === "failure" ? "#fecaca" : "#86efac",
+                              }}
+                            >
+                              {r.stage}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                    <p style={{ fontSize: "0.72rem", color: "var(--text-3)", marginTop: "0.25rem" }}>
+                      Note: SHOW_NOTIFICATION_RESOLVED confirms the browser service worker completed showNotification(). Confirm physical notification visibility in your Android notification shade.
+                    </p>
+                  </div>
+                )}
+
+                <div style={{ borderTop: "1px solid var(--border)", paddingTop: "0.75rem", fontSize: "0.76rem", color: "var(--text-2)" }}>
+                  <strong style={{ color: "var(--text)" }}>Android Checklist if FCM_ACCEPTED but nothing appears:</strong>
+                  <ul style={{ marginTop: "0.35rem", paddingLeft: "1.1rem", display: "grid", gap: "0.2rem" }}>
+                    <li>Android Settings → Apps → Chrome (and Command Centre) → Notifications enabled &amp; not set to Silent.</li>
+                    <li>Chrome → Site settings → <code>agentdaemon.xyz</code> → Notifications Allowed.</li>
+                    <li>Disable Do Not Disturb and set Chrome Battery usage to Unrestricted.</li>
+                  </ul>
+                </div>
+              </div>
 
               {push.preferences && (
                 <div style={{ marginBottom: "1.75rem" }}>
@@ -570,6 +697,7 @@ export default function AdminSettingsPage() {
                         ["agentdaemon_enabled", "AgentDaemon website notifications"],
                         ["arbiter_enabled", "Arbiter notifications"],
                         ["incident_agent_enabled", "Incident Agent notifications"],
+                        ["gatehub_enabled", "GATE HUB notifications"],
                         ["human_request_enabled", "Human support requests"],
                         ["new_message_enabled", "New customer messages & replies"],
                         ["website_unavailable_enabled", "Website unavailable alerts"],

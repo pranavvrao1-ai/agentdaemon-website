@@ -24,7 +24,7 @@ function ConversationsWorkspace() {
   const { user } = useAdminAuth();
   const { conversations, refetch } = useConversations();
 
-  const { product: globalProduct } = useGlobalProduct();
+  const { product: globalProduct, setMobileChatOpen } = useGlobalProduct();
   const [selectedId, setSelectedId] = useState<string | null>(initialConvId);
   const [filterTab, setFilterTab] = useState<InboxFilterTab>("all");
   const [productFilter, setProductFilter] = useState<ProductFilter>("all");
@@ -36,6 +36,11 @@ function ConversationsWorkspace() {
   const [admins, setAdmins] = useState<Profile[]>([]);
   const [mobileView, setMobileView] = useState<"inbox" | "chat">("inbox");
   const [mobileDetailsOpen, setMobileDetailsOpen] = useState(false);
+
+  useEffect(() => {
+    setMobileChatOpen(mobileView === "chat");
+    return () => setMobileChatOpen(false);
+  }, [mobileView, setMobileChatOpen]);
 
   useEffect(() => {
     if (initialConvId) {

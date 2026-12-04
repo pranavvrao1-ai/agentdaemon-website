@@ -16,18 +16,19 @@ const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
  * This is always included, even if the DB is empty.
  */
 const STATIC_KNOWLEDGE = `
-### Agent Daemon — The Push Guard
-Agent Daemon is an autonomous engineering agent that checks your code on every GitHub push, investigates failures, finds bugs, fixes them in a secure sandbox, and pushes verified fix pull requests back to your repository.
+### Incident Agent (Agent Daemon — The Push Guard)
+Incident Agent (also known as Agent Daemon) is an autonomous engineering agent that checks your code on every GitHub push, investigates failures, finds bugs, fixes them in a secure sandbox, and pushes verified fix pull requests back to your repository.
 
 **Key features:**
 - Watches every push to your GitHub repository
-- Runs your code in a sandboxed environment to detect failures
+- Runs your code in an isolated sandboxed environment to detect failures
 - Identifies root causes of bugs automatically
 - Generates fixes and verifies them with proof before submitting
-- Creates pull requests with detailed explanations
+- Creates pull requests for human review (humans stay in control)
 - Supports Python, JavaScript, TypeScript, Java, and HTML/CSS
+- Security & privacy: isolated sandbox execution, https://incidentagent.agentdaemon.xyz/privacy and https://incidentagent.agentdaemon.xyz/terms
 
-**Who it's for:** Vibe coders, students, solo developers, and hackathon teams who don't have dedicated on-call engineers.
+**Who it's for:** Vibe coders, students, solo developers, and teams who don't have dedicated on-call engineers.
 
 **Tagline:** "Find. Fix. Verify."
 
@@ -43,6 +44,7 @@ Arbiter is an automated hackathon evaluation system that reads every submission,
 - Scores based on the organizer's own weighted criteria — not AI opinion
 - Provides judges with evidence-backed insights and recommendations
 - Gives each team a brief with what works, what doesn't, and questions worth asking
+- Security & privacy: organizers can request full deletion of a hackathon (files and screenshots included) via contact@agentdaemon.xyz; human judges make final decisions (https://arbiter.agentdaemon.xyz/privacy and https://arbiter.agentdaemon.xyz/terms)
 
 **Philosophy:** "Arbiter recommends. People decide." — The AI evaluates, but human judges make the final calls.
 

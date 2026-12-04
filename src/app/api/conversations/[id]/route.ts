@@ -20,7 +20,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
   try {
     const { id } = await params;
     if (!isUuid(id)) {
-      return validationError({ id: "Invalid conversation ID" });
+      return withCors(request, validationError({ id: "Invalid conversation ID" }));
     }
 
     const authHeader = request.headers.get("authorization");
@@ -28,14 +28,14 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
 
     if (authHeader?.startsWith("Bearer ")) {
       const auth = await requireAdmin(request);
-      if (!auth.authenticated) return auth.response;
+      if (!auth.authenticated) return withCors(request, auth.response);
     } else if (sessionToken) {
       const session = await validateSessionToken(sessionToken);
       if (!session || session.conversation_id !== id) {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+        return withCors(request, NextResponse.json({ error: "Unauthorized" }, { status: 401 }));
       }
     } else {
-      return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+      return withCors(request, NextResponse.json({ error: "Authentication required" }, { status: 401 }));
     }
 
     const supabase = createServerClient();
@@ -47,7 +47,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       .single();
 
     if (convError || !conversation) {
-      return NextResponse.json({ error: "Conversation not found" }, { status: 404 });
+      return withCors(request, NextResponse.json({ error: "Conversation not found" }, { status: 404 }));
     }
 
     const { data: messages, error: msgError } = await supabase
@@ -57,7 +57,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       .order("created_at", { ascending: true });
 
     if (msgError) {
-      return NextResponse.json({ error: "Failed to load messages" }, { status: 500 });
+      return withCors(request, NextResponse.json({ error: "Failed to load messages" }, { status: 500 }));
     }
 
     return withCors(
@@ -69,7 +69,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     );
   } catch (err) {
     console.error("GET /api/conversations/[id] error:", err);
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    return withCors(request, NextResponse.json({ error: "Internal server error" }, { status: 500 }));
   }
 }
 

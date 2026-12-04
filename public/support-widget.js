@@ -25,10 +25,22 @@
       accent: "#d9252f",
       welcome: "Hi! Need help with Push Guard, live error monitoring, or connecting a GitHub repo? Ask here.",
       suggestions: ["How does Push Guard work?", "Which languages are supported?", "I want to speak to the team."]
+    },
+    gatehub: {
+      title: "GATE HUB Support",
+      accent: "#8d4b32",
+      welcome: "Hi! Need help with GateHub's GATE CSE questions, practice, tests, or study tools? Ask here or reach our team.",
+      suggestions: ["Where can I find worked answers?", "How do timed tests work?", "I want to speak to the team."]
     }
   };
 
   var cfg = BRANDS[product] || BRANDS.agentdaemon;
+  function visitorMetadata() {
+    if (product === "gatehub") {
+      return { url: "https://samuel777822.github.io/GateHub/" };
+    }
+    return { url: window.location.href, ua: navigator.userAgent };
+  }
   var LS_CONV = "ad_support_" + product + "_conv";
   var LS_TOKEN = "ad_support_" + product + "_token";
   var LS_MSGS = "ad_support_" + product + "_msgs";
@@ -281,7 +293,7 @@
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         product: product,
-        metadata: { url: window.location.href, ua: navigator.userAgent }
+        metadata: visitorMetadata()
       })
     })
       .then(function (r) {

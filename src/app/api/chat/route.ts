@@ -56,7 +56,7 @@ export async function POST(request: NextRequest) {
     }>(request);
 
     if (!body) {
-      return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+      return withCors(request, NextResponse.json({ error: "Invalid JSON body" }, { status: 400 }));
     }
 
     const errors: Record<string, string> = {};
@@ -70,7 +70,7 @@ export async function POST(request: NextRequest) {
       errors.senderType = "senderType must be 'visitor' or 'admin'";
     }
     if (Object.keys(errors).length > 0) {
-      return validationError(errors);
+      return withCors(request, validationError(errors));
     }
 
     const conversationId = body.conversationId as string;
@@ -86,7 +86,7 @@ export async function POST(request: NextRequest) {
 
     if (senderType === "admin") {
       const auth = await requireAdmin(request);
-      if (!auth.authenticated) return auth.response;
+      if (!auth.authenticated) return withCors(request, auth.response);
       senderId = auth.user.id;
       senderName = auth.user.display_name || auth.user.name;
     } else {
@@ -97,9 +97,9 @@ export async function POST(request: NextRequest) {
 
       const session = await validateSessionToken(sessionToken);
       if (!session || session.conversation_id !== conversationId) {
-        return NextResponse.json(
-          { error: "Invalid or mismatched session token" },
-          { status: 401 },
+        return withCors(
+          request,
+          NextResponse.json({ error: "Invalid or mismatched session token" }, { status: 401 }),
         );
       }
 
@@ -110,7 +110,7 @@ export async function POST(request: NextRequest) {
         60_000,
       );
       if (!rateResult.allowed) {
-        return rateLimitResponse(rateResult);
+        return withCors(request, rateLimitResponse(rateResult) as unknown as NextResponse);
       }
 
       const oneMinuteAgo = new Date(Date.now() - 60_000).toISOString();
@@ -122,11 +122,14 @@ export async function POST(request: NextRequest) {
         .gte("created_at", oneMinuteAgo);
 
       if ((recentMsgCount ?? 0) >= VISITOR_RATE_LIMIT) {
-        return rateLimitResponse({
-          allowed: false,
-          remaining: 0,
-          resetInMs: 60_000,
-        });
+        return withCors(
+          request,
+          rateLimitResponse({
+            allowed: false,
+            remaining: 0,
+            resetInMs: 60_000,
+          }) as unknown as NextResponse,
+        );
       }
 
       senderId = session.id;
@@ -143,16 +146,16 @@ export async function POST(request: NextRequest) {
       .single();
 
     if (convError || !conversation) {
-      return NextResponse.json(
-        { error: "Conversation not found" },
-        { status: 404 },
+      return withCors(
+        request,
+        NextResponse.json({ error: "Conversation not found" }, { status: 404 }),
       );
     }
 
     if (conversation.status === "resolved") {
-      return NextResponse.json(
-        { error: "Conversation is already resolved" },
-        { status: 409 },
+      return withCors(
+        request,
+        NextResponse.json({ error: "Conversation is already resolved" }, { status: 409 }),
       );
     }
 
@@ -172,9 +175,9 @@ export async function POST(request: NextRequest) {
       .single();
 
     if (msgError || !userMessage) {
-      return NextResponse.json(
-        { error: "Failed to store message" },
-        { status: 500 },
+      return withCors(
+        request,
+        NextResponse.json({ error: "Failed to store message" }, { status: 500 }),
       );
     }
 
@@ -198,6 +201,7 @@ export async function POST(request: NextRequest) {
           visitorName: conversation.visitor_name,
           preview: content,
           assignedAdminId: conversation.assigned_admin_id,
+          eventId: `msg-${userMessage.id}`,
         });
       }
       return withCors(
@@ -249,6 +253,7 @@ export async function POST(request: NextRequest) {
         visitorName: conversation.visitor_name,
         preview: content,
         assignedAdminId: conversation.assigned_admin_id,
+        eventId: `esc-${userMessage.id}`,
       });
 
       return withCors(
@@ -271,11 +276,11 @@ export async function POST(request: NextRequest) {
       .single();
 
     if (settings && !settings.ai_enabled) {
-      return NextResponse.json({
+      return withCors(request, NextResponse.json({
         message: userMessage,
         aiMessage: null,
         mode: conversation.mode,
-      });
+      }));
     }
 
     // Load recent conversation history for context (last 20 messages)
@@ -287,7 +292,10 @@ export async function POST(request: NextRequest) {
       .limit(20);
 
     const knowledgeContext = await buildKnowledgeContext();
-    const systemPrompt = buildSystemPrompt(knowledgeContext);
+    const systemPrompt = buildSystemPrompt(
+      knowledgeContext,
+      conversation.product_source ?? "agentdaemon",
+    );
 
     const chatMessages: ChatMessage[] = [
       { role: "system", content: systemPrompt },
@@ -339,16 +347,16 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Notify admins of new message in unassigned AI conversation
-    if (!conversation.assigned_admin_id) {
-      await dispatchPushNotifications({
-        conversationId,
-        productSource: conversation.product_source ?? "agentdaemon",
-        eventType: "new_message",
-        visitorName: conversation.visitor_name,
-        preview: content,
-      });
-    }
+    // Notify admins of new message in AI conversation
+    await dispatchPushNotifications({
+      conversationId,
+      productSource: conversation.product_source ?? "agentdaemon",
+      eventType: "new_message",
+      visitorName: conversation.visitor_name,
+      preview: content,
+      assignedAdminId: conversation.assigned_admin_id,
+      eventId: `msg-${userMessage.id}`,
+    });
 
     return withCors(
       request,
@@ -362,9 +370,6 @@ export async function POST(request: NextRequest) {
     );
   } catch (err) {
     console.error("POST /api/chat error:", err);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 },
-    );
+    return withCors(request, NextResponse.json({ error: "Internal server error" }, { status: 500 }));
   }
 }

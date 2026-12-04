@@ -16,9 +16,11 @@ const STATION_ANGLES = [
 function JudgingArena({
   quality,
   progress,
+  activeStage = -1,
 }: {
   quality: SceneQuality;
   progress: number;
+  activeStage?: number;
 }) {
   const arenaRef = useRef<THREE.Group>(null);
   const astrolabeA = useRef<THREE.Mesh>(null);
@@ -58,7 +60,7 @@ function JudgingArena({
 
   useFrame(({ clock }) => {
     const t = clock.getElapsedTime();
-    const p = Math.min(1, Math.max(0, progress));
+    const p = activeStage >= 0 ? activeStage / 3 : Math.min(1, Math.max(0, progress));
 
     // Orbit around the judging arena as visitor scrolls
     const orbitAngle = -0.35 + p * 0.85;
@@ -164,7 +166,13 @@ function JudgingArena({
   );
 }
 
-export function ArbiterWorldScene({ progress = 0 }: { progress?: number }) {
+export function ArbiterWorldScene({
+  progress = 0,
+  activeStage = -1,
+}: {
+  progress?: number;
+  activeStage?: number;
+}) {
   return (
     <SceneCanvas
       className="world-3d-canvas"
@@ -172,7 +180,7 @@ export function ArbiterWorldScene({ progress = 0 }: { progress?: number }) {
       fov={38}
       fallback={<div className="world-3d-fallback world-3d-fallback--wine" aria-hidden="true" />}
     >
-      {(quality) => <JudgingArena quality={quality} progress={progress} />}
+      {(quality) => <JudgingArena quality={quality} progress={progress} activeStage={activeStage} />}
     </SceneCanvas>
   );
 }

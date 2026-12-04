@@ -6,57 +6,31 @@ import * as THREE from "three";
 import { SceneCanvas } from "./SceneCanvas";
 import type { SceneQuality } from "./useSceneQuality";
 
-function createWingBladeGeometry(length: number, width: number): THREE.ExtrudeGeometry {
+function createVaneGeometry(length: number, width: number): THREE.ExtrudeGeometry {
   const shape = new THREE.Shape();
-  shape.moveTo(0, 0);
-  shape.lineTo(length * 0.25, width * 0.55);
-  shape.lineTo(length * 0.88, width * 0.34);
+  shape.moveTo(0, -width * 0.16);
+  shape.lineTo(length * 0.28, width * 0.48);
+  shape.lineTo(length * 0.9, width * 0.24);
   shape.lineTo(length, 0);
-  shape.lineTo(length * 0.82, -width * 0.28);
-  shape.lineTo(length * 0.2, -width * 0.24);
+  shape.lineTo(length * 0.84, -width * 0.28);
+  shape.lineTo(length * 0.22, -width * 0.32);
   shape.closePath();
 
   const geo = new THREE.ExtrudeGeometry(shape, {
-    depth: 0.045,
+    depth: 0.036,
     bevelEnabled: true,
-    bevelThickness: 0.012,
-    bevelSize: 0.012,
+    bevelThickness: 0.01,
+    bevelSize: 0.01,
     bevelSegments: 2,
   });
   geo.center();
   return geo;
 }
 
-function createShieldGeometry(): THREE.ExtrudeGeometry {
-  const shape = new THREE.Shape();
-  shape.moveTo(0, 0.92);
-  shape.lineTo(0.62, 0.45);
-  shape.lineTo(0.46, -0.52);
-  shape.lineTo(0, -0.98);
-  shape.lineTo(-0.46, -0.52);
-  shape.lineTo(-0.62, 0.45);
-  shape.closePath();
+const VANE_COUNT = 8;
+const NODE_COUNT = 6;
 
-  const geo = new THREE.ExtrudeGeometry(shape, {
-    depth: 0.16,
-    bevelEnabled: true,
-    bevelThickness: 0.03,
-    bevelSize: 0.03,
-    bevelSegments: 3,
-  });
-  geo.center();
-  return geo;
-}
-
-const WING_SPECS = [
-  { length: 2.35, width: 0.34, y: 0.42, x: 1.18, rotZ: 0.34, z: -0.06 },
-  { length: 2.15, width: 0.31, y: 0.16, x: 1.12, rotZ: 0.18, z: -0.02 },
-  { length: 1.88, width: 0.27, y: -0.1, x: 1.02, rotZ: 0.02, z: 0.02 },
-  { length: 1.54, width: 0.23, y: -0.34, x: 0.88, rotZ: -0.14, z: 0.06 },
-  { length: 1.16, width: 0.19, y: -0.56, x: 0.72, rotZ: -0.32, z: 0.09 },
-];
-
-function CrestAssembly({
+function IntelligenceEngine({
   quality,
   scrollProgress,
 }: {
@@ -64,73 +38,99 @@ function CrestAssembly({
   scrollProgress: number;
 }) {
   const rootRef = useRef<THREE.Group>(null);
-  const outerRingRef = useRef<THREE.Mesh>(null);
-  const innerRingRef = useRef<THREE.Mesh>(null);
-  const coreRef = useRef<THREE.Mesh>(null);
+  const outerGimbalRef = useRef<THREE.Group>(null);
+  const midGimbalRef = useRef<THREE.Group>(null);
+  const innerGlassRef = useRef<THREE.Mesh>(null);
+  const vaneRingRef = useRef<THREE.Group>(null);
+  const coreRef = useRef<THREE.Group>(null);
   const particlesRef = useRef<THREE.InstancedMesh>(null);
   const pointerRef = useRef({ x: 0, y: 0 });
+  const mountProgressRef = useRef(0);
   const { camera } = useThree();
 
-  const shieldGeo = useMemo(() => createShieldGeometry(), []);
-  const wingGeos = useMemo(
-    () => WING_SPECS.map((w) => createWingBladeGeometry(w.length, w.width)),
-    [],
-  );
+  const vaneGeo = useMemo(() => createVaneGeometry(0.95, 0.22), []);
 
-  const obsidianMetal = useMemo(
+  const obsidianTitanium = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
-        color: "#14101a",
+        color: "#676274",
         metalness: 0.88,
-        roughness: 0.26,
-      }),
-    [],
-  );
-
-  const brushedGunmetal = useMemo(
-    () =>
-      new THREE.MeshStandardMaterial({
-        color: "#1e1926",
-        metalness: 0.92,
-        roughness: 0.22,
-      }),
-    [],
-  );
-
-  const goldTrim = useMemo(
-    () =>
-      new THREE.MeshStandardMaterial({
-        color: "#c9a15a",
-        metalness: 0.94,
-        roughness: 0.18,
-        emissive: "#5c4218",
-        emissiveIntensity: 0.25,
-      }),
-    [],
-  );
-
-  const crimsonCore = useMemo(
-    () =>
-      new THREE.MeshStandardMaterial({
-        color: "#d9252f",
-        metalness: 0.4,
         roughness: 0.2,
-        emissive: "#d9252f",
-        emissiveIntensity: 1.4,
       }),
     [],
   );
 
-  const titaniumGlass = useMemo(
+  const brushedSilver = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: "#c7c1d4",
+        metalness: 0.92,
+        roughness: 0.16,
+      }),
+    [],
+  );
+
+  const champagneGold = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: "#d4af6a",
+        metalness: 0.94,
+        roughness: 0.15,
+        emissive: "#6b4b16",
+        emissiveIntensity: 0.42,
+      }),
+    [],
+  );
+
+  const crimsonReactor = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: "#ff2e3b",
+        metalness: 0.25,
+        roughness: 0.14,
+        emissive: "#d9252f",
+        emissiveIntensity: 2.5,
+      }),
+    [],
+  );
+
+  const coreCageGlass = useMemo(
     () =>
       new THREE.MeshPhysicalMaterial({
-        color: "#1b1824",
-        metalness: 0.25,
-        roughness: 0.12,
+        color: "#3a3448",
+        metalness: 0.35,
+        roughness: 0.14,
         clearcoat: 1,
-        clearcoatRoughness: 0.1,
+        clearcoatRoughness: 0.08,
         transparent: true,
-        opacity: 0.58,
+        opacity: 0.38,
+      }),
+    [],
+  );
+
+  const opticalGlass = useMemo(
+    () =>
+      new THREE.MeshPhysicalMaterial({
+        color: "#211c2c",
+        metalness: 0.18,
+        roughness: 0.08,
+        clearcoat: 1,
+        clearcoatRoughness: 0.06,
+        ior: 1.48,
+        reflectivity: 0.92,
+        transparent: true,
+        opacity: 0.62,
+      }),
+    [],
+  );
+
+  const wireLatticeMat = useMemo(
+    () =>
+      new THREE.MeshBasicMaterial({
+        color: "#c9a15a",
+        wireframe: true,
+        transparent: true,
+        opacity: 0.28,
       }),
     [],
   );
@@ -140,11 +140,11 @@ function CrestAssembly({
     for (let i = 0; i < quality.particleCount; i++) {
       const t = (i * 1.6180339) % 1;
       arr.push({
-        r: 2.2 + ((i * 37) % 100) * 0.038,
+        r: 2.35 + ((i * 37) % 100) * 0.042,
         angle: (i / quality.particleCount) * Math.PI * 2,
-        y: (t - 0.5) * 4.4,
-        speed: 0.08 + ((i * 13) % 10) * 0.012,
-        scale: 0.012 + ((i * 7) % 5) * 0.005,
+        y: (t - 0.5) * 4.6,
+        speed: 0.07 + ((i * 13) % 10) * 0.011,
+        scale: 0.011 + ((i * 7) % 5) * 0.0045,
       });
     }
     return arr;
@@ -162,39 +162,59 @@ function CrestAssembly({
     return () => window.removeEventListener("pointermove", onMove);
   }, [quality.reducedMotion]);
 
-  useFrame(({ clock }) => {
+  useFrame(({ clock }, delta) => {
     const t = clock.getElapsedTime();
     const scrollOffset = Math.min(1, Math.max(0, scrollProgress));
 
-    // Gentle camera choreography on scroll
-    const targetCamX = quality.tier === "mobile" ? 0 : 1.15 - scrollOffset * 0.9;
-    const targetCamY = 0.15 - scrollOffset * 0.55;
-    const targetCamZ = (quality.tier === "mobile" ? 8.2 : 6.6) + scrollOffset * 2.1;
+    if (mountProgressRef.current < 1) {
+      mountProgressRef.current = Math.min(1, mountProgressRef.current + delta * 1.45);
+    }
+    const easeMount = 1 - Math.pow(1 - mountProgressRef.current, 3);
+
+    const targetCamX = quality.tier === "mobile" ? 0 : 1.05 - scrollOffset * 0.85;
+    const targetCamY = 0.12 - scrollOffset * 0.5;
+    const targetCamZ = (quality.tier === "mobile" ? 8.2 : 6.4) + scrollOffset * 2.1;
 
     camera.position.x = THREE.MathUtils.lerp(camera.position.x, targetCamX, 0.06);
     camera.position.y = THREE.MathUtils.lerp(camera.position.y, targetCamY, 0.06);
     camera.position.z = THREE.MathUtils.lerp(camera.position.z, targetCamZ, 0.06);
-    camera.lookAt(quality.tier === "mobile" ? 0 : 0.45, -0.05, 0);
+    camera.lookAt(quality.tier === "mobile" ? 0 : 0.42, -0.02, 0);
 
     if (rootRef.current) {
+      const baseScale = (quality.tier === "mobile" ? 0.68 : quality.tier === "tablet" ? 0.86 : 1.02) * (0.86 + 0.14 * easeMount);
+      rootRef.current.scale.setScalar(baseScale);
+
       if (quality.reducedMotion) {
-        rootRef.current.rotation.y = -0.22;
-        rootRef.current.rotation.x = 0.06;
+        rootRef.current.rotation.y = -0.24;
+        rootRef.current.rotation.x = 0.08;
       } else {
-        const targetRotY = -0.22 + Math.sin(t * 0.28) * 0.12 + pointerRef.current.x * 0.12 - scrollOffset * 0.45;
-        const targetRotX = 0.06 + Math.cos(t * 0.22) * 0.04 - pointerRef.current.y * 0.08;
-        rootRef.current.rotation.y = THREE.MathUtils.lerp(rootRef.current.rotation.y, targetRotY, 0.05);
-        rootRef.current.rotation.x = THREE.MathUtils.lerp(rootRef.current.rotation.x, targetRotX, 0.05);
-        rootRef.current.position.y = Math.sin(t * 0.6) * 0.07;
+        const targetRotY = -0.24 + Math.sin(t * 0.25) * 0.12 + pointerRef.current.x * 0.16 - scrollOffset * 0.55;
+        const targetRotX = 0.08 + Math.cos(t * 0.2) * 0.05 - pointerRef.current.y * 0.11;
+        rootRef.current.rotation.y = THREE.MathUtils.lerp(rootRef.current.rotation.y, targetRotY, 0.055);
+        rootRef.current.rotation.x = THREE.MathUtils.lerp(rootRef.current.rotation.x, targetRotX, 0.055);
+        rootRef.current.position.y = Math.sin(t * 0.55) * 0.06;
       }
     }
 
     if (!quality.reducedMotion) {
-      if (outerRingRef.current) outerRingRef.current.rotation.z = t * 0.14;
-      if (innerRingRef.current) innerRingRef.current.rotation.z = -t * 0.24;
+      if (outerGimbalRef.current) {
+        outerGimbalRef.current.rotation.z = t * 0.12;
+        outerGimbalRef.current.position.z = -0.18 - scrollOffset * 0.4;
+      }
+      if (midGimbalRef.current) {
+        midGimbalRef.current.rotation.y = t * 0.18;
+        midGimbalRef.current.rotation.x = 0.42 + Math.sin(t * 0.25) * 0.1;
+      }
+      if (innerGlassRef.current) {
+        innerGlassRef.current.rotation.z = -t * 0.22;
+        innerGlassRef.current.position.z = 0.26 + scrollOffset * 0.35;
+      }
+      if (vaneRingRef.current) {
+        vaneRingRef.current.rotation.z = -t * 0.08 + scrollOffset * 0.35;
+      }
       if (coreRef.current) {
-        coreRef.current.rotation.y = t * 0.45;
-        coreRef.current.rotation.x = t * 0.25;
+        coreRef.current.rotation.y = t * 0.42;
+        coreRef.current.rotation.x = t * 0.24;
       }
     }
 
@@ -204,8 +224,8 @@ function CrestAssembly({
         const a = s.angle + (quality.reducedMotion ? 0 : t * s.speed);
         dummy.position.set(
           Math.cos(a) * s.r,
-          s.y + (quality.reducedMotion ? 0 : Math.sin(t * 0.5 + i) * 0.14),
-          Math.sin(a) * s.r * 0.65 - 0.6,
+          s.y + (quality.reducedMotion ? 0 : Math.sin(t * 0.48 + i) * 0.14),
+          Math.sin(a) * s.r * 0.62 - 0.65,
         );
         dummy.scale.setScalar(s.scale);
         dummy.updateMatrix();
@@ -215,73 +235,113 @@ function CrestAssembly({
     }
   });
 
-  const crestX = quality.tier === "mobile" ? 0 : 1.35;
-  const crestScale = quality.tier === "mobile" ? 0.68 : quality.tier === "tablet" ? 0.85 : 1;
+  const crestX = quality.tier === "mobile" ? 0 : 1.38;
 
   return (
     <>
-      <ambientLight intensity={0.35} color="#241c2e" />
-      <directionalLight position={[4, 5, 4]} intensity={2.4} color="#f5e1b8" castShadow={quality.tier === "desktop"} />
-      <pointLight position={[-3.5, 1.5, 2.5]} intensity={3.2} color="#c9a15a" distance={12} />
-      <pointLight position={[crestX, -0.4, 1.4]} intensity={4.2} color="#d9252f" distance={8} />
+      <ambientLight intensity={0.48} color="#342b42" />
+      <directionalLight position={[4.5, 5.5, 4]} intensity={2.8} color="#f8ebd2" castShadow={quality.tier === "desktop"} />
+      <directionalLight position={[-4.5, 2.5, -2.5]} intensity={2.2} color="#c3b9cc" />
+      <pointLight position={[-3.5, 1.8, 2.5]} intensity={3.4} color="#c9a15a" distance={14} />
+      <pointLight position={[crestX, -0.2, 1.6]} intensity={5.2} color="#d9252f" distance={9} />
       <pointLight position={[0, -3.5, -2]} intensity={1.8} color="#6e2b2e" distance={10} />
 
-      <group ref={rootRef} position={[crestX, 0.05, 0]} scale={crestScale}>
-        {/* Central Geometric Guardian Shield */}
-        <mesh geometry={shieldGeo} material={obsidianMetal} castShadow receiveShadow />
+      <group ref={rootRef} position={[crestX, 0.04, 0]}>
+        {/* Outer Precision Machined Titanium Gimbal */}
+        <group ref={outerGimbalRef} position={[0, 0, -0.18]}>
+          <mesh material={obsidianTitanium} castShadow receiveShadow>
+            <torusGeometry args={[1.82, 0.042, 16, 96]} />
+          </mesh>
+          <mesh material={brushedSilver}>
+            <torusGeometry args={[1.9, 0.01, 10, 96]} />
+          </mesh>
+          {/* 12 Calibration Lugs */}
+          {Array.from({ length: 12 }).map((_, idx) => {
+            const angle = (idx / 12) * Math.PI * 2;
+            return (
+              <mesh
+                key={idx}
+                position={[Math.cos(angle) * 1.82, Math.sin(angle) * 1.82, 0]}
+                rotation={[0, 0, angle]}
+                material={idx % 3 === 0 ? champagneGold : brushedSilver}
+              >
+                <boxGeometry args={[0.11, 0.028, 0.065]} />
+              </mesh>
+            );
+          })}
+          {/* 6 Orbiting Computational Nodes + Struts */}
+          {Array.from({ length: NODE_COUNT }).map((_, idx) => {
+            const angle = (idx / NODE_COUNT) * Math.PI * 2;
+            const r = 1.82;
+            return (
+              <group key={`node-${idx}`} rotation={[0, 0, angle]}>
+                <mesh position={[r + 0.16, 0, 0]} material={idx % 2 === 0 ? champagneGold : crimsonReactor}>
+                  <octahedronGeometry args={[0.06, 0]} />
+                </mesh>
+                <mesh position={[r + 0.08, 0, 0]} material={brushedSilver}>
+                  <boxGeometry args={[0.14, 0.012, 0.012]} />
+                </mesh>
+              </group>
+            );
+          })}
+        </group>
 
-        {/* Gold Shield Bezel Frame */}
-        <mesh position={[0, 0, 0.09]} scale={[1.04, 1.04, 0.3]} geometry={shieldGeo} material={goldTrim} />
+        {/* Middle Champagne-Gold Vernier Gimbal */}
+        <group ref={midGimbalRef} rotation={[0.42, 0.28, 0]}>
+          <mesh material={champagneGold}>
+            <torusGeometry args={[1.38, 0.022, 14, 84]} />
+          </mesh>
+          <mesh material={obsidianTitanium}>
+            <torusGeometry args={[1.28, 0.032, 14, 84]} />
+          </mesh>
+        </group>
 
-        {/* Recessed Crimson Reactor Core */}
-        <mesh ref={coreRef} position={[0, 0.06, 0.2]}>
-          <octahedronGeometry args={[0.24, 0]} />
-          <primitive object={crimsonCore} attach="material" />
+        {/* Radial Architectural Aerospace Vanes */}
+        <group ref={vaneRingRef}>
+          {Array.from({ length: VANE_COUNT }).map((_, idx) => {
+            const angle = (idx / VANE_COUNT) * Math.PI * 2;
+            return (
+              <group key={idx} rotation={[0, 0, angle]}>
+                <group position={[0.96, 0, 0.02]} rotation={[0.24, 0.12, 0]}>
+                  <mesh geometry={vaneGeo} material={obsidianTitanium} castShadow />
+                  <mesh
+                    position={[0.04, 0, 0.026]}
+                    scale={[0.92, 0.24, 0.4]}
+                    geometry={vaneGeo}
+                    material={idx % 2 === 0 ? champagneGold : brushedSilver}
+                  />
+                </group>
+              </group>
+            );
+          })}
+        </group>
+
+        {/* Optical Glass Containment Ring */}
+        <mesh ref={innerGlassRef} position={[0, 0, 0.26]} material={opticalGlass}>
+          <torusGeometry args={[0.94, 0.075, 20, 72]} />
         </mesh>
 
-        {/* Precision Orbital Telemetry Rings */}
-        <mesh ref={outerRingRef} position={[0, 0.04, -0.14]} material={goldTrim}>
-          <torusGeometry args={[1.48, 0.018, 12, 72]} />
-        </mesh>
-        <mesh ref={innerRingRef} position={[0, 0.04, 0.14]} material={goldTrim}>
-          <torusGeometry args={[0.88, 0.014, 12, 56]} />
-        </mesh>
-
-        {/* Layered Titanium-Glass Containment Lens & Computational Nodes */}
-        <mesh position={[0, 0.04, 0.28]} material={titaniumGlass}>
-          <torusGeometry args={[1.18, 0.045, 16, 64]} />
-        </mesh>
-        {[0, Math.PI / 3, (2 * Math.PI) / 3, Math.PI, (4 * Math.PI) / 3, (5 * Math.PI) / 3].map(
-          (angle, idx) => (
-            <mesh
-              key={idx}
-              position={[Math.cos(angle) * 1.48, Math.sin(angle) * 1.48 + 0.04, -0.14]}
-              material={idx % 2 === 0 ? goldTrim : crimsonCore}
-            >
-              <octahedronGeometry args={[0.055, 0]} />
-            </mesh>
-          ),
-        )}
-
-        {/* Sculptural Metallic Wings (Right & Left) */}
-        {WING_SPECS.map((w, idx) => (
-          <group key={idx}>
-            <group position={[w.x, w.y, w.z]} rotation={[0.08, -0.18, w.rotZ]}>
-              <mesh geometry={wingGeos[idx]} material={brushedGunmetal} castShadow />
-              <mesh position={[0, 0.02, 0.032]} scale={[0.98, 0.22, 0.4]} geometry={wingGeos[idx]} material={goldTrim} />
-            </group>
-            <group position={[-w.x, w.y, w.z]} rotation={[0.08, Math.PI + 0.18, w.rotZ]}>
-              <mesh geometry={wingGeos[idx]} material={brushedGunmetal} castShadow />
-              <mesh position={[0, 0.02, 0.032]} scale={[0.98, 0.22, 0.4]} geometry={wingGeos[idx]} material={goldTrim} />
-            </group>
-          </group>
-        ))}
+        {/* Central Polyhedral Intelligence Core */}
+        <group ref={coreRef} position={[0, 0, 0.06]}>
+          <mesh material={coreCageGlass}>
+            <icosahedronGeometry args={[0.52, 0]} />
+          </mesh>
+          <mesh material={wireLatticeMat} scale={1.16}>
+            <icosahedronGeometry args={[0.52, 1]} />
+          </mesh>
+          <mesh material={crimsonReactor}>
+            <octahedronGeometry args={[0.3, 0]} />
+          </mesh>
+          <mesh rotation={[Math.PI / 2, 0, 0]} material={champagneGold}>
+            <torusGeometry args={[0.62, 0.014, 10, 48]} />
+          </mesh>
+        </group>
       </group>
 
-      {/* Subtle Orbital Atmosphere Particles */}
+      {/* Subtle Orbital Telemetry Field */}
       <instancedMesh ref={particlesRef} args={[undefined, undefined, particleSeeds.length]}>
         <icosahedronGeometry args={[1, 0]} />
-        <meshStandardMaterial color="#c9a15a" emissive="#c9a15a" emissiveIntensity={0.8} roughness={0.3} />
+        <meshStandardMaterial color="#c9a15a" emissive="#c9a15a" emissiveIntensity={0.85} roughness={0.25} />
       </instancedMesh>
     </>
   );
@@ -291,11 +351,11 @@ export function GuardianCrestScene({ scrollProgress = 0 }: { scrollProgress?: nu
   return (
     <SceneCanvas
       className="hero-3d-canvas"
-      cameraPosition={[1.15, 0.15, 6.6]}
+      cameraPosition={[1.05, 0.12, 6.4]}
       fov={38}
       fallback={<div className="hero-3d-fallback" aria-hidden="true" />}
     >
-      {(quality) => <CrestAssembly quality={quality} scrollProgress={scrollProgress} />}
+      {(quality) => <IntelligenceEngine quality={quality} scrollProgress={scrollProgress} />}
     </SceneCanvas>
   );
 }

@@ -1,42 +1,19 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
-import { ArrowRight, ArrowUpRight, ChevronDown, Menu, X } from "lucide-react";
-import { nav, products, site } from "@/content/site";
-
-const ECOSYSTEM_MENU = [
-  {
-    name: "AgentDaemon",
-    desc: "Parent platform & autonomous engineering studio",
-    href: "/#ecosystem",
-    host: "agentdaemon.xyz",
-    external: false,
-  },
-  {
-    name: "Incident Agent",
-    desc: products[0].tagline,
-    href: products[0].href,
-    host: products[0].host,
-    external: true,
-  },
-  {
-    name: "Arbiter",
-    desc: products[1].tagline,
-    href: products[1].href,
-    host: products[1].host,
-    external: true,
-  },
-];
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import Image from "next/image";
+import { ChevronDown, Menu, X, ArrowUpRight } from "lucide-react";
+import { products, site } from "@/content/site";
 
 export function Header() {
-  const [open, setOpen] = useState(false);
-  const [productsOpen, setProductsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const menuId = useId();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [productsOpen, setProductsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 12);
+    const onScroll = () => setScrolled(window.scrollY > 24);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
@@ -45,128 +22,184 @@ export function Header() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        setOpen(false);
         setProductsOpen(false);
+        setMenuOpen(false);
       }
     };
-    const onOutside = (e: MouseEvent) => {
+    const onClickOutside = (e: MouseEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
         setProductsOpen(false);
       }
     };
-    document.addEventListener("keydown", onKey);
-    document.addEventListener("mousedown", onOutside);
+    window.addEventListener("keydown", onKey);
+    document.addEventListener("mousedown", onClickOutside);
     return () => {
-      document.removeEventListener("keydown", onKey);
-      document.removeEventListener("mousedown", onOutside);
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("mousedown", onClickOutside);
     };
   }, []);
 
   useEffect(() => {
-    if (!open) return;
-    const mq = window.matchMedia("(min-width: 48.01rem)");
-    const onWide = () => mq.matches && setOpen(false);
-    mq.addEventListener("change", onWide);
-    return () => mq.removeEventListener("change", onWide);
-  }, [open]);
-
-  const close = () => {
-    setOpen(false);
-    setProductsOpen(false);
-  };
+    document.body.style.overflow = menuOpen ? "hidden" : "";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [menuOpen]);
 
   return (
-    <header className="header" data-scrolled={scrolled} data-open={open}>
-      <div className="wrap header__bar">
-        <a className="brand" href="/" aria-label={`${site.name}, home`}>
-          <img src="/images/crest.webp" width={26} height={26} alt="" />
-          <span>{site.name}</span>
-        </a>
+    <header className={`site-header${scrolled ? " is-scrolled" : ""}`}>
+      <div className="container header-inner">
+        <Link href="/" className="brand-mark" aria-label={`${site.name} home`}>
+          <Image
+            src="/images/crest.webp"
+            alt=""
+            width={28}
+            height={28}
+            className="brand-mark-img"
+            priority
+          />
+          <span className="brand-wordmark">
+            <span className="brand-name">AGENTDAEMON</span>
+            <span className="brand-tag">AUTONOMOUS SYSTEMS</span>
+          </span>
+        </Link>
 
-        <nav className="nav" aria-label="Main">
-          <div className="nav__dropdown" ref={dropdownRef}>
+        <nav className="desktop-nav" aria-label="Primary navigation">
+          <Link href="/#overview" className="nav-link">
+            Overview
+          </Link>
+          <Link href="/#ecosystem" className="nav-link">
+            Ecosystem
+          </Link>
+
+          <div className="nav-dropdown" ref={dropdownRef}>
             <button
               type="button"
-              className="nav__link nav__trigger"
+              className={`nav-link nav-dropdown-trigger${productsOpen ? " is-open" : ""}`}
               aria-expanded={productsOpen}
+              aria-haspopup="true"
               onClick={() => setProductsOpen((v) => !v)}
             >
-              Products
-              <ChevronDown
-                size={14}
-                aria-hidden="true"
-                style={{
-                  transform: productsOpen ? "rotate(180deg)" : "none",
-                  transition: "transform 0.18s ease",
-                }}
-              />
+              <span>Products</span>
+              <ChevronDown size={14} className="nav-chevron" aria-hidden="true" />
             </button>
+
             {productsOpen && (
-              <div className="nav__mega" role="menu" aria-label="AgentDaemon Products">
-                {ECOSYSTEM_MENU.map((item) => (
-                  <a
-                    key={item.name}
-                    href={item.href}
-                    rel={item.external ? "noopener" : undefined}
-                    className="nav__mega-item"
-                    role="menuitem"
-                    onClick={close}
-                  >
-                    <div>
-                      <div className="nav__mega-title">
-                        {item.name}
-                        {item.external && <ArrowUpRight size={13} aria-hidden="true" />}
+              <div className="mega-menu" role="menu" aria-label="AgentDaemon Ecosystem">
+                <div className="mega-menu-parent">
+                  <span className="mega-kicker">Parent Intelligence Platform</span>
+                  <div className="mega-parent-row">
+                    <strong>{site.name}</strong>
+                    <span className="mega-url">agentdaemon.xyz</span>
+                  </div>
+                  <p>
+                    AgentDaemon is the parent company behind three products, including GATE HUB, a
+                    standalone study platform for GATE CSE.
+                  </p>
+                </div>
+
+                <div className="mega-menu-grid">
+                  {products.map((item) => (
+                    <a
+                      key={item.id}
+                      href={item.storyHref ?? item.href}
+                      target={item.storyHref ? undefined : "_blank"}
+                      rel="noopener noreferrer"
+                      className="mega-item"
+                      role="menuitem"
+                      onClick={() => setProductsOpen(false)}
+                    >
+                      <div className="mega-item-head">
+                        <span className="mega-item-name">{item.name}</span>
+                        <ArrowUpRight size={14} className="mega-arrow" aria-hidden="true" />
                       </div>
-                      <div className="nav__mega-desc">{item.desc}</div>
-                    </div>
-                    <span className="nav__mega-host">{item.host}</span>
-                  </a>
-                ))}
+                      <span className="mega-item-desc">{item.description}</span>
+                      <span className="mega-item-host">{item.host}</span>
+                    </a>
+                  ))}
+                </div>
               </div>
             )}
           </div>
 
-          {nav
-            .filter((item) => item.label !== "Products")
-            .map((item) => (
-              <a key={item.href} className="nav__link" href={item.href}>
-                {item.label}
-              </a>
-            ))}
-          <a className="btn btn--ghost btn--sm" href="/#products">
-            Explore products
-          </a>
+          <Link href="/#incident-agent" className="nav-link">
+            How it works
+          </Link>
+          <Link href="/#demos" className="nav-link">
+            Demos
+          </Link>
+          <Link href="/about" className="nav-link">
+            About
+          </Link>
+          <Link href="/#contact" className="nav-link">
+            Contact
+          </Link>
         </nav>
 
-        <button
-          type="button"
-          className="burger"
-          aria-expanded={open}
-          aria-controls={menuId}
-          aria-label={open ? "Close menu" : "Open menu"}
-          onClick={() => setOpen((v) => !v)}
-        >
-          {open ? <X size={22} aria-hidden="true" /> : <Menu size={22} aria-hidden="true" />}
-        </button>
+        <div className="header-actions">
+          <Link href="/#products" className="header-cta">
+            Explore products
+          </Link>
+
+          <button
+            type="button"
+            className="mobile-menu-btn"
+            aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen((v) => !v)}
+          >
+            {menuOpen ? <X size={20} /> : <Menu size={20} />}
+          </button>
+        </div>
       </div>
 
-      <div className="mobile wrap" id={menuId} data-open={open} hidden={!open}>
-        <nav aria-label="Main, mobile">
-          <ul role="list">
-            {nav.map((item) => (
-              <li key={item.href}>
-                <a href={item.href} onClick={close}>
-                  {item.label}
-                  <ArrowRight size={18} aria-hidden="true" />
+      {menuOpen && (
+        <div className="mobile-drawer" role="dialog" aria-label="Mobile navigation">
+          <div className="mobile-drawer-inner">
+            <div className="mobile-drawer-group">
+              <span className="mobile-drawer-label">Navigation</span>
+              <Link href="/#overview" onClick={() => setMenuOpen(false)}>
+                Overview
+              </Link>
+              <Link href="/#ecosystem" onClick={() => setMenuOpen(false)}>
+                Ecosystem
+              </Link>
+              <Link href="/#incident-agent" onClick={() => setMenuOpen(false)}>
+                How it works
+              </Link>
+              <Link href="/#demos" onClick={() => setMenuOpen(false)}>
+                Demonstrations
+              </Link>
+              <Link href="/about" onClick={() => setMenuOpen(false)}>
+                About
+              </Link>
+              <Link href="/#contact" onClick={() => setMenuOpen(false)}>
+                Contact
+              </Link>
+            </div>
+
+            <div className="mobile-drawer-group">
+              <span className="mobile-drawer-label">Products by AgentDaemon</span>
+              {products.map((item) => (
+                <a
+                  key={item.id}
+                  href={item.storyHref ?? item.href}
+                  target={item.storyHref ? undefined : "_blank"}
+                  rel="noopener noreferrer"
+                  className="mobile-product-link"
+                  onClick={() => setMenuOpen(false)}
+                >
+                  <div>
+                    <strong>{item.name}</strong>
+                    <span>{item.description}</span>
+                  </div>
+                  <ArrowUpRight size={16} aria-hidden="true" />
                 </a>
-              </li>
-            ))}
-          </ul>
-          <a className="btn btn--primary" href="/#products" onClick={close}>
-            Explore products
-          </a>
-        </nav>
-      </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
     </header>
   );
 }

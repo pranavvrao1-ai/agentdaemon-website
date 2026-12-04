@@ -89,7 +89,7 @@ export async function POST(request: NextRequest) {
       "unknown";
     const rateResult = await checkDistributedRateLimit(`create-conv:${ip}`, 10, 60_000);
     if (!rateResult.allowed) {
-      return rateLimitResponse(rateResult);
+      return withCors(request, rateLimitResponse(rateResult) as unknown as NextResponse);
     }
 
     const body = await parseJsonBody<{
@@ -121,10 +121,13 @@ export async function POST(request: NextRequest) {
       body && typeof body.visitorId === "string" && body.visitorId.trim()
         ? truncate(body.visitorId.trim(), 120)
         : null;
-    const metadata =
+    const clientMetadata =
       body && body.metadata && typeof body.metadata === "object" && !Array.isArray(body.metadata)
         ? (body.metadata as Record<string, unknown>)
         : {};
+    const metadata = productSource === "gatehub"
+      ? { url: "https://samuel777822.github.io/GateHub/" }
+      : clientMetadata;
 
     const supabase = createServerClient();
 
@@ -144,9 +147,9 @@ export async function POST(request: NextRequest) {
       .single();
 
     if (convError || !conversation) {
-      return NextResponse.json(
-        { error: "Failed to create conversation" },
-        { status: 500 },
+      return withCors(
+        request,
+        NextResponse.json({ error: "Failed to create conversation" }, { status: 500 }),
       );
     }
 
@@ -166,9 +169,9 @@ export async function POST(request: NextRequest) {
       .single();
 
     if (sessionError || !session) {
-      return NextResponse.json(
-        { error: "Failed to create visitor session" },
-        { status: 500 },
+      return withCors(
+        request,
+        NextResponse.json({ error: "Failed to create visitor session" }, { status: 500 }),
       );
     }
 
@@ -216,9 +219,6 @@ export async function POST(request: NextRequest) {
     );
   } catch (err) {
     console.error("POST /api/conversations error:", err);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 },
-    );
+    return withCors(request, NextResponse.json({ error: "Internal server error" }, { status: 500 }));
   }
 }

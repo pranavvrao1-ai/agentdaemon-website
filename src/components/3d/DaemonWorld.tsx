@@ -9,9 +9,11 @@ import type { SceneQuality } from "./useSceneQuality";
 function DaemonInfrastructure({
   quality,
   progress,
+  activeStage = -1,
 }: {
   quality: SceneQuality;
   progress: number;
+  activeStage?: number;
 }) {
   const engineRef = useRef<THREE.Group>(null);
   const faultBeaconRef = useRef<THREE.Mesh>(null);
@@ -70,11 +72,11 @@ function DaemonInfrastructure({
 
   useFrame(({ clock }) => {
     const t = clock.getElapsedTime();
-    const p = Math.min(1, Math.max(0, progress));
+    const stageNorm = activeStage >= 0 ? activeStage / 6 : Math.min(1, Math.max(0, progress));
 
     // Smooth camera sweep across the 7-stage engineering pipeline
-    const targetX = -1.6 + p * 3.2;
-    const targetY = 1.2 - p * 0.4;
+    const targetX = -1.6 + stageNorm * 3.2;
+    const targetY = 1.2 - stageNorm * 0.4;
     const targetZ = quality.tier === "mobile" ? 9.5 : 7.6;
     camera.position.x = THREE.MathUtils.lerp(camera.position.x, targetX, 0.05);
     camera.position.y = THREE.MathUtils.lerp(camera.position.y, targetY, 0.05);
@@ -190,7 +192,13 @@ function DaemonInfrastructure({
   );
 }
 
-export function DaemonWorldScene({ progress = 0 }: { progress?: number }) {
+export function DaemonWorldScene({
+  progress = 0,
+  activeStage = -1,
+}: {
+  progress?: number;
+  activeStage?: number;
+}) {
   return (
     <SceneCanvas
       className="world-3d-canvas"
@@ -198,7 +206,7 @@ export function DaemonWorldScene({ progress = 0 }: { progress?: number }) {
       fov={38}
       fallback={<div className="world-3d-fallback world-3d-fallback--crimson" aria-hidden="true" />}
     >
-      {(quality) => <DaemonInfrastructure quality={quality} progress={progress} />}
+      {(quality) => <DaemonInfrastructure quality={quality} progress={progress} activeStage={activeStage} />}
     </SceneCanvas>
   );
 }

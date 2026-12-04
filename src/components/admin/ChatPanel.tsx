@@ -17,6 +17,7 @@ const PRODUCT_LABELS: Record<ProductSource, string> = {
   agentdaemon: "AgentDaemon",
   arbiter: "Arbiter",
   "incident-agent": "Incident Agent",
+  gatehub: "GATE HUB",
 };
 
 type ChatPanelProps = {
@@ -72,19 +73,62 @@ export function ChatPanel({
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const messagesListRef = useRef<HTMLDivElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const isNearBottomRef = useRef(true);
+  const sendingRef = useRef(false);
 
+  // Restore saved draft when switching conversations
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    if (!conversation?.id) {
+      setDraft("");
+      return;
+    }
+    try {
+      const saved = sessionStorage.getItem(`ad_draft_${conversation.id}`);
+      setDraft(saved ?? "");
+    } catch {
+      setDraft("");
+    }
+    isNearBottomRef.current = true;
+  }, [conversation?.id]);
+
+  // Persist draft safely
+  useEffect(() => {
+    if (!conversation?.id) return;
+    try {
+      if (draft) sessionStorage.setItem(`ad_draft_${conversation.id}`, draft);
+      else sessionStorage.removeItem(`ad_draft_${conversation.id}`);
+    } catch {}
+  }, [conversation?.id, draft]);
+
+  // Smart auto-scroll: only scroll when near bottom (don't hijack reading older history)
+  useEffect(() => {
+    if (isNearBottomRef.current) {
+      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }
   }, [messages.length, conversation?.id]);
+
+  // Keep latest message visible when Android keyboard resizes VisualViewport
+  useEffect(() => {
+    const vv = typeof window !== "undefined" ? window.visualViewport : null;
+    if (!vv) return;
+    const onResize = () => {
+      if (isNearBottomRef.current) {
+        messagesEndRef.current?.scrollIntoView({ behavior: "auto" });
+      }
+    };
+    vv.addEventListener("resize", onResize, { passive: true });
+    return () => vv.removeEventListener("resize", onResize);
+  }, []);
 
   useEffect(() => {
     if (textareaRef.current) {
       textareaRef.current.style.height = "auto";
       textareaRef.current.style.height = `${Math.min(
         textareaRef.current.scrollHeight,
-        160,
+        140,
       )}px`;
     }
   }, [draft]);
@@ -135,22 +179,32 @@ export function ChatPanel({
   const productSource: ProductSource = conversation.product_source ?? "agentdaemon";
 
   async function handleSend() {
-    if (!draft.trim() || sending || isResolved) return;
+    const trimmed = draft.trim();
+    if (!trimmed || sendingRef.current || isResolved) return;
+    sendingRef.current = true;
     setSending(true);
     setActionError(null);
+    const content = draft;
     try {
-      const content = draft;
       setDraft("");
+      isNearBottomRef.current = true;
       await onSendMessage(content);
     } catch (err) {
+      setDraft(content);
       setActionError(err instanceof Error ? err.message : "Failed to send message");
     } finally {
+      sendingRef.current = false;
       setSending(false);
     }
   }
 
   function handleKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
-    if (e.key === "Enter" && !e.shiftKey) {
+    const isCoarsePointer =
+      typeof window !== "undefined" &&
+      window.matchMedia("(pointer: coarse)").matches;
+    // On touch/mobile keyboards, Enter inserts a newline and tap Send submits.
+    // On desktop, Enter submits and Shift+Enter inserts a newline.
+    if (!isCoarsePointer && e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       handleSend();
     }
@@ -276,7 +330,16 @@ export function ChatPanel({
         </div>
       )}
 
-      <div className="chat-messages">
+      <div
+        ref={messagesListRef}
+        className="chat-messages"
+        onScroll={() => {
+          const el = messagesListRef.current;
+          if (!el) return;
+          isNearBottomRef.current =
+            el.scrollHeight - el.scrollTop - el.clientHeight < 120;
+        }}
+      >
         {messages.map((msg) => {
           const isSystem =
             msg.sender_id === "system" ||

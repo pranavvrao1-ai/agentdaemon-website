@@ -10,15 +10,14 @@ type AnalyticsData = {
   error?: string;
   range: string;
   summary: {
-    liveVisitors: number;
-    uniqueVisitors: number;
+    liveSessions: number;
     pageViews: number;
     sessions: number;
   };
   byProduct: Array<{
     product: string;
-    liveVisitors: number;
-    uniqueVisitors: number;
+    liveSessions: number;
+    sessions: number;
     pageViews: number;
     openConversations: number;
   }>;
@@ -113,26 +112,24 @@ export default function AdminAnalyticsPage() {
       {error && <div className="ops-alert ops-alert--error">{error}</div>}
       {data && !data.available && (
         <div className="ops-alert ops-alert--warn">
-          {data.error || "Analytics table is not migrated yet. Apply 003_unified_command_centre.sql in Supabase."}
+          {data.error || "Apply the analytics and GateHub product migrations in Supabase before enabling ingestion."}
         </div>
       )}
 
       <section className="ops-kpi-grid">
         <div className="ops-kpi">
-          <span className="ops-kpi__label">Live Visitors</span>
-          <strong className="ops-kpi__val">{loading ? "—" : data?.summary.liveVisitors ?? 0}</strong>
+          <span className="ops-kpi__label">Live Sessions</span>
+          <strong className="ops-kpi__val">{loading ? "—" : data?.summary.liveSessions ?? 0}</strong>
         </div>
         <div className="ops-kpi">
-          <span className="ops-kpi__label">Unique Visitors</span>
-          <strong className="ops-kpi__val">{loading ? "—" : data?.summary.uniqueVisitors ?? 0}</strong>
+          <span className="ops-kpi__label">Sessions</span>
+          <strong className="ops-kpi__val">{loading ? "—" : data?.summary.sessions ?? 0}</strong>
         </div>
         <div className="ops-kpi">
           <span className="ops-kpi__label">Page Views</span>
           <strong className="ops-kpi__val">{loading ? "—" : data?.summary.pageViews ?? 0}</strong>
         </div>
         <div className="ops-kpi">
-          <span className="ops-kpi__label">Sessions</span>
-          <strong className="ops-kpi__val">{loading ? "—" : data?.summary.sessions ?? 0}</strong>
         </div>
       </section>
 

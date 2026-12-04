@@ -22,7 +22,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
   try {
     const { id } = await params;
     if (!isUuid(id)) {
-      return validationError({ id: "Invalid conversation ID" });
+      return withCors(request, validationError({ id: "Invalid conversation ID" }));
     }
 
     const authHeader = request.headers.get("authorization");
@@ -40,7 +40,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     // ------------------------------------------------------------------
     if (authHeader?.startsWith("Bearer ")) {
       const auth = await requireAdmin(request);
-      if (!auth.authenticated) return auth.response;
+      if (!auth.authenticated) return withCors(request, auth.response);
 
       const { data: existing } = await supabase
         .from("conversations")
@@ -49,7 +49,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
         .single();
 
       if (!existing) {
-        return NextResponse.json({ error: "Conversation not found" }, { status: 404 });
+        return withCors(request, NextResponse.json({ error: "Conversation not found" }, { status: 404 }));
       }
 
       const force = body?.force === true;
@@ -58,12 +58,15 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
         existing.assigned_admin_id !== auth.user.id &&
         !force
       ) {
-        return NextResponse.json(
-          {
-            error: "Conversation is already assigned to another administrator",
-            assignedAdminId: existing.assigned_admin_id,
-          },
-          { status: 409 },
+        return withCors(
+          request,
+          NextResponse.json(
+            {
+              error: "Conversation is already assigned to another administrator",
+              assignedAdminId: existing.assigned_admin_id,
+            },
+            { status: 409 },
+          ),
         );
       }
 
@@ -79,7 +82,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
         .single();
 
       if (error || !conversation) {
-        return NextResponse.json({ error: "Conversation not found" }, { status: 404 });
+        return withCors(request, NextResponse.json({ error: "Conversation not found" }, { status: 404 }));
       }
 
       await supabase.from("conversation_events").insert({
@@ -93,7 +96,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       });
 
       await broadcastToConversation(id, "mode_change", { mode: "human" });
-      return NextResponse.json({ conversation });
+      return withCors(request, NextResponse.json({ conversation }));
     }
 
     // ------------------------------------------------------------------
@@ -106,9 +109,9 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
 
     const session = await validateSessionToken(sessionToken);
     if (!session || session.conversation_id !== id) {
-      return NextResponse.json(
-        { error: "Authentication or valid sessionToken required" },
-        { status: 401 },
+      return withCors(
+        request,
+        NextResponse.json({ error: "Authentication or valid sessionToken required" }, { status: 401 }),
       );
     }
 
@@ -141,7 +144,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       .single();
 
     if (error || !conversation) {
-      return NextResponse.json({ error: "Conversation not found" }, { status: 404 });
+      return withCors(request, NextResponse.json({ error: "Conversation not found" }, { status: 404 }));
     }
 
     await supabase.from("conversation_events").insert({
@@ -162,6 +165,6 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     return withCors(request, NextResponse.json({ conversation }));
   } catch (err) {
     console.error("POST /api/conversations/[id]/takeover error:", err);
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    return withCors(request, NextResponse.json({ error: "Internal server error" }, { status: 500 }));
   }
 }

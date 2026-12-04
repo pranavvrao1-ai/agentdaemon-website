@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { Canvas } from "@react-three/fiber";
+import { Environment, Lightformer } from "@react-three/drei";
 import * as THREE from "three";
 import { useSceneQuality, type SceneQuality } from "./useSceneQuality";
 
@@ -96,6 +97,41 @@ export function SceneCanvas({
           shadows={quality.tier === "desktop"}
           style={{ pointerEvents: "none" }}
         >
+          {quality.tier !== "mobile" && (
+            <Environment resolution={128} frames={1}>
+              <Lightformer
+                form="rect"
+                intensity={2.2}
+                color="#e8e2f0"
+                position={[0, 5, 2]}
+                rotation={[Math.PI / 2, 0, 0]}
+                scale={[10, 2, 1]}
+              />
+              <Lightformer
+                form="rect"
+                intensity={1.8}
+                color="#c9a15a"
+                position={[-6, 1.5, 3]}
+                rotation={[0, Math.PI / 2.4, 0]}
+                scale={[6, 1.2, 1]}
+              />
+              <Lightformer
+                form="rect"
+                intensity={2.0}
+                color="#d9252f"
+                position={[5.5, -1.5, 1.5]}
+                rotation={[0, -Math.PI / 2.2, 0]}
+                scale={[5, 0.9, 1]}
+              />
+              <Lightformer
+                form="ring"
+                intensity={1.1}
+                color="#c3b9cc"
+                position={[0, -4, -4]}
+                scale={8}
+              />
+            </Environment>
+          )}
           {children(quality)}
         </Canvas>
       </WebGLErrorBoundary>

@@ -5,7 +5,7 @@ import { AdminShell } from "@/components/admin/AdminShell";
 export const metadata: Metadata = {
   title: "AgentDaemon Command Centre",
   description:
-    "Private mobile support centre for AgentDaemon, Arbiter, and Incident Agent.",
+    "Private founder operations centre for AgentDaemon, Incident Agent, Arbiter, and GATE HUB.",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,

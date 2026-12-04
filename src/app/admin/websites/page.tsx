@@ -12,7 +12,7 @@ type WebsiteRow = {
   domain: string;
   url: string;
   probe: { available: boolean; status: number; latencyMs: number; ssl: boolean; checkedAt: string };
-  activeVisitors: number;
+  activeSessions: number;
   openConversations: number;
   remoteConnected: boolean;
   config: {
@@ -77,7 +77,7 @@ export default function AdminWebsitesPage() {
       <header className="ops-header">
         <div>
           <h1 className="ops-title">Website Control Centre</h1>
-          <p className="ops-subtitle">Live availability probes &amp; safe per-product controls</p>
+          <p className="ops-subtitle">Availability probes and the controls each product supports</p>
         </div>
         <button type="button" className="admin-btn admin-btn--secondary admin-btn--sm" onClick={load} disabled={loading}>
           <RefreshCw size={14} /> Refresh
@@ -101,11 +101,17 @@ export default function AdminWebsitesPage() {
 
             <div className="ops-site-meta">
               <span>{site.probe.ssl ? <ShieldCheck size={13} /> : <ShieldAlert size={13} />} SSL {site.probe.ssl ? "Active" : "Missing"}</span>
-              <span>Active visitors: {site.activeVisitors}</span>
+              <span>Active sessions: {site.activeSessions}</span>
               <span>Open chats: {site.openConversations}</span>
             </div>
 
-            {!site.remoteConnected && (
+            {site.product === "gatehub" && (
+              <div className="ops-alert ops-alert--info" style={{ marginTop: "0.75rem" }}>
+                GitHub Pages app: health and support status are visible here. Hosting and app settings remain managed in the GateHub repository.
+              </div>
+            )}
+
+            {!site.remoteConnected && site.product !== "gatehub" && (
               <div className="ops-alert ops-alert--warn" style={{ marginTop: "0.75rem" }}>
                 Remote site control API: <strong>Integration not connected</strong> (health probe &amp; support inbox are active).
               </div>

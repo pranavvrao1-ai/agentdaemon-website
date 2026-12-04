@@ -8,15 +8,14 @@
  */
 
 export const site = {
-  name: "Agent Daemon",
+  name: "AgentDaemon",
   url: "https://agentdaemon.xyz",
   email: "contact@agentdaemon.xyz",
   location: "Bengaluru, India",
-  // metadata (kept from the first version of the site)
   description:
-    "The company behind Agent Daemon, which catches the bug when you push to GitHub, fixes it and pushes the fix back, and Arbiter, which reads every hackathon submission, tests every app and gives judges a clear report on each team.",
+    "AgentDaemon is the parent company behind Incident Agent for verified software fixes, Arbiter for evidence-backed hackathon judging, and GATE HUB for GATE CSE preparation.",
   shortDescription:
-    "Agent Daemon catches the bug when you push to GitHub, fixes it and pushes the fix back. Arbiter reads every hackathon project and tests every app for the judges.",
+    "Meet Incident Agent, Arbiter, and GATE HUB: three products from AgentDaemon for software reliability, hackathon judging, and GATE CSE study.",
 } as const;
 
 export const nav = [
@@ -43,8 +42,9 @@ export type Product = {
   description: string;
   cta: string;
   href: string;
+  storyHref?: string;
   host: string;
-  accent: "crimson" | "wine";
+  accent: "crimson" | "wine" | "gold";
   image: Image;
   /** one line used in structured data */
   oneLine: string;
@@ -52,12 +52,12 @@ export type Product = {
 
 export const products: Product[] = [
   {
-    id: "agent-daemon",
-    name: "Agent Daemon",
+    id: "incident-agent",
+    name: "Incident Agent",
     tagline: "Find. Fix. Verify.",
     description:
       "An autonomous engineering agent that checks your code, investigates failures and helps push verified fixes back to GitHub.",
-    cta: "Explore Agent Daemon",
+    cta: "Explore Incident Agent",
     href: "https://incidentagent.agentdaemon.xyz",
     host: "incidentagent.agentdaemon.xyz",
     accent: "crimson",
@@ -65,7 +65,7 @@ export const products: Product[] = [
       src: "/images/products/agent-daemon-architecture",
       width: 1124,
       height: 717,
-      alt: "Agent Daemon's architecture: connect a repository once, watch every push and the live app, then sandbox, understand, fix, test and push.",
+      alt: "Incident Agent's architecture: connect a repository once, watch every push and the live app, then sandbox, understand, fix, test and push.",
     },
     oneLine: "Catches the bug when you push, fixes it, and pushes the fix back. Any language your app is written in.",
   },
@@ -74,18 +74,37 @@ export const products: Product[] = [
     name: "Arbiter",
     tagline: "Every project. Properly judged.",
     description:
-      "Automated hackathon evaluation that helps organisers assess submissions and gives judges evidence-backed insights.",
+      "Evidence-led hackathon evaluation that gathers and tests submissions, then gives organisers clear reports and a recommended ranking. Judges make the final decision.",
     cta: "Explore Arbiter",
     href: "https://arbiter.agentdaemon.xyz",
     host: "arbiter.agentdaemon.xyz",
     accent: "wine",
     image: {
       src: "/images/products/arbiter-judging-room",
-      width: 1280,
-      height: 720,
-      alt: "Arbiter's judging room: the teams of a test hackathon ranked for a judge, each with a short brief and a score out of 100.",
+      width: 1440,
+      height: 900,
+      alt: "Arbiter's judging room on a test hackathon: two projects read and run, the judge's scores, and the note that the judges' order decides.",
     },
-    oneLine: "Every hackathon project read, tested and explained, so judges can spend their time on the teams.",
+    oneLine: "Every hackathon project read, tested and explained, so judges can spend their time on the teams. Judges decide; Arbiter recommends.",
+  },
+  {
+    id: "gatehub",
+    name: "GATE HUB",
+    tagline: "Practise. Measure. Clear the gate.",
+    description:
+      "A free study platform for the GATE Computer Science exam: every past question with a worked answer, timed mock tests, notes and lectures, on a phone or a laptop.",
+    cta: "Open GATE HUB",
+    href: "https://samuel777822.github.io/GateHub/",
+    storyHref: "/gatehub",
+    host: "samuel777822.github.io/GateHub",
+    accent: "gold",
+    image: {
+      src: "/images/products/gatehub-home",
+      width: 1440,
+      height: 900,
+      alt: "GATE HUB's parchment and mahogany study hall with the GATE examination countdown and subject list.",
+    },
+    oneLine: "A free, installable GATE CSE study platform with questions, worked answers, tests, and local progress.",
   },
 ];
 
@@ -98,29 +117,36 @@ export const principles = {
   ],
 };
 
-/** Demo material: every item is a real recording or a frame of one. */
 export const demos = {
-  title: "See them at work.",
-  text: "Real recordings of both products. No mock-ups.",
+  title: "See the products at work.",
+  text: "Current product previews, screenshots, and walkthroughs across Incident Agent, Arbiter, and GATE HUB.",
   arbiter: {
-    title: "Arbiter, start to finish",
-    text: "One minute: setting up a hackathon, judging progress, and the judges' room on a test event.",
-    video: "/media/arbiter-demo.webm",
-    poster: "/media/arbiter-demo-poster.webp",
+    title: "A current look at Arbiter",
+    text: "Explore the dark Crimson interface, from the judging room to the live progress board. Demo names and scores are illustrative.",
     fallback: "https://arbiter.agentdaemon.xyz/demo",
-    // captions are the demo video's own subtitles at each moment
-    // captions are trimmed from the demo video's own subtitles
     screens: [
-      { src: "/images/screens/arbiter-setup", title: "Set up", caption: "Organizers set up rounds, what teams submit, and criteria with their weights." },
-      { src: "/images/screens/arbiter-teams", title: "Teams", caption: "Every team gets a short, plain report and a score on the organizer's own criteria." },
-      { src: "/images/screens/arbiter-score", title: "Scores", caption: "Each score out of 10, its weight, and why. Technical words explained in plain English." },
-      { src: "/images/screens/arbiter-brief", title: "Brief", caption: "A five-minute brief: what it is, what works, what doesn't, and the questions worth asking." },
+      { src: "/images/screens/arbiter-start-current", width: 1110, height: 2048, title: "Start judging", caption: "Illustrative demo data: organizers choose when judging starts and which code is reviewed." },
+      { src: "/images/screens/arbiter-progress-current", width: 1098, height: 2048, title: "Live progress", caption: "Illustrative demo data: organizers can follow each team's review steps." },
+      { src: "/images/screens/arbiter-team-report-current", width: 1440, height: 900, title: "Team report", caption: "Illustrative demo data: reports summarize project execution and evidence." },
+      { src: "/images/screens/arbiter-scoring-current", width: 1440, height: 900, title: "Judge scoring", caption: "Illustrative demo data: judges record their assessment against the event rubric." },
+      { src: "/images/screens/arbiter-verification-current", width: 1440, height: 1538, title: "Certificate check", caption: "Illustrative demo data: a certificate check shows the event and award details." },
+    ],
+  },
+  gatehub: {
+    title: "GATE HUB study hall",
+    text: "A look inside the standalone GATE CSE study app: browse the curriculum, practise questions, take timed tests, and review local progress.",
+    fallback: "https://samuel777822.github.io/GateHub/",
+    screens: [
+      { src: "/images/screens/gatehub-curriculum", width: 1440, height: 900, title: "Curriculum", caption: "Subjects, chapters, topics, and question counts from the current study app." },
+      { src: "/images/screens/gatehub-practice", width: 1440, height: 900, title: "PYQ practice", caption: "Practise previous-year questions and review worked answers by topic." },
+      { src: "/images/screens/gatehub-tests", width: 1440, height: 900, title: "Timed tests", caption: "Choose a timed test and use the question palette to move through it." },
+      { src: "/images/screens/gatehub-records", width: 1440, height: 900, title: "Records", caption: "Review study records and progress stored in this browser." },
     ],
   },
   daemon: {
-    title: "Agent Daemon walkthrough",
-    text: "A live Python app hits a real checkout bug. Agent Daemon finds the cause and opens a verified fix pull request.",
-    note: "Recorded on an earlier version of Agent Daemon.",
+    title: "Incident Agent walkthrough",
+    text: "A recorded walkthrough follows an app failure through diagnosis and a verified fix proposal.",
+    note: "Recorded on an earlier version of Incident Agent.",
     youtubeId: "Y3neE_B2d-M",
     thumb: "/images/screens/agent-daemon-walkthrough",
   },
@@ -133,7 +159,7 @@ export const aboutPage = {
   eyebrow: "Meet the Creators",
   title: "About Us & Co-Founders",
   intro:
-    "Agent Daemon is created by systems builders and software engineers dedicated to giving developer teams automated, reliable on-call intelligence without the chaos of 3 AM emergencies.",
+    "AgentDaemon is the parent company behind Incident Agent, Arbiter, and GATE HUB. The team builds software for incident response, evidence-led hackathon judging, and GATE CSE study.",
   founders: [
     {
       name: "Abhay Samuel H",
@@ -167,11 +193,11 @@ export const aboutPage = {
     },
   ],
   mission: {
-    title: "Our Mission",
-    text: "Agent Daemon was conceived to eliminate the stress of production emergencies for fast-moving engineering teams. By combining continuous telemetry analysis, intelligent diagnosis, and automated pull requests, we make reliable 24/7 on-call engineering accessible to everyone.",
+    title: "What We Build",
+    text: "AgentDaemon brings together tools for software reliability, hackathon evaluation, and GATE CSE preparation. Each product has a distinct job and its own application.",
   },
   actions: [
-    { label: "Get Started with Agent Daemon", href: "https://incidentagent.agentdaemon.xyz" },
+    { label: "Get started with Incident Agent", href: "https://incidentagent.agentdaemon.xyz" },
     { label: "How It Works", href: "https://incidentagent.agentdaemon.xyz/how-it-works" },
   ],
 };
@@ -183,7 +209,7 @@ export const contact = {
 
 export const legal = [
   {
-    product: "Agent Daemon",
+    product: "Incident Agent",
     privacy: "https://incidentagent.agentdaemon.xyz/privacy",
     terms: "https://incidentagent.agentdaemon.xyz/terms",
   },

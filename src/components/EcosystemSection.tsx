@@ -2,144 +2,217 @@
 
 import { useState } from "react";
 import { ArrowUpRight } from "lucide-react";
-import { EcosystemWorldDynamic } from "./3d/DynamicScenes";
-import type { EcosystemNodeKey } from "./3d/EcosystemWorld";
-import { Reveal } from "./Reveal";
+import { EcosystemWorldDynamic } from "@/components/3d/DynamicScenes";
+import type { EcosystemNodeKey } from "@/components/3d/EcosystemWorld";
+import { products } from "@/content/site";
 
-const ECOSYSTEM_PRODUCTS: Array<{
+const ECOSYSTEM_NODES: Array<{
   key: EcosystemNodeKey;
-  name: string;
+  code: string;
   role: string;
-  description: string;
-  href: string;
-  host: string;
-  external: boolean;
+  title: string;
+  summary: string;
+  points: string[];
+  href?: string;
+  accent: "gold" | "crimson" | "wine" | "gatehub";
 }> = [
   {
     key: "agentdaemon",
-    name: "AgentDaemon",
-    role: "Parent Platform",
-    description:
-      "The technology studio behind our autonomous engineering and evaluation systems.",
-    href: "#products",
-    host: "agentdaemon.xyz",
-    external: false,
+    code: "CORE",
+    role: "Parent Intelligence Platform",
+    title: "AgentDaemon",
+    summary:
+      "AgentDaemon is the parent company and platform for three products: Incident Agent, Arbiter, and GATE HUB.",
+    points: [
+      "Sandboxed execution & deterministic reproduction",
+      "Evidence-first verification before output",
+      "Unified telemetry & human-in-the-loop control",
+    ],
+    accent: "gold",
   },
   {
     key: "incident-agent",
-    name: "Incident Agent",
-    role: "Push Guard & Fix Engine",
-    description:
-      "Catches bugs on every GitHub push, diagnoses failures in an isolated sandbox, and pushes verified fixes back.",
-    href: "https://incidentagent.agentdaemon.xyz",
-    host: "incidentagent.agentdaemon.xyz",
-    external: true,
+    code: "01",
+    role: "Autonomous Debugging & Self-Healing",
+    title: "Incident Agent",
+    summary: products[0].description,
+    points: [
+      "Watches logs, CI failures, and runtime stack traces",
+      "Reproduces bugs and validates fixes in isolated sandboxes",
+      "Opens clean, test-verified pull requests on GitHub",
+    ],
+    href: products[0].href,
+    accent: "crimson",
   },
   {
     key: "arbiter",
-    name: "Arbiter",
-    role: "Automated Judging",
-    description:
-      "Reads every hackathon submission, tests live applications, and produces evidence-backed briefs for judges.",
-    href: "https://arbiter.agentdaemon.xyz",
-    host: "arbiter.agentdaemon.xyz",
-    external: true,
+    code: "02",
+    role: "Evidence-backed Hackathon Evaluation",
+    title: products[1].name,
+    summary: products[1].description,
+    points: [
+      "Collects each team's repository, live site, and submission",
+      "Builds and tests projects, then opens sites on laptop and phone",
+      "Reports against organiser criteria and recommends a ranking",
+    ],
+    href: products[1].href,
+    accent: "wine",
+  },
+  {
+    key: "gatehub",
+    code: "03",
+    role: "GATE CSE Study Platform",
+    title: products[2].name,
+    summary: products[2].description,
+    points: [
+      "3,692 previous-year questions with worked explanations",
+      "Topic practice, timed tests, and performance analysis",
+      "Installable offline app with progress stored in your browser",
+    ],
+    href: products[2].href,
+    accent: "gatehub",
   },
 ];
 
-const WORKFLOW_STAGES = [
+const LOOP_STAGES = [
   {
     step: "01",
     label: "Observe",
-    detail: "Watch repository pushes, live application telemetry, and hackathon submissions.",
+    detail: "Receives software telemetry and project submissions from across the product ecosystem.",
   },
   {
     step: "02",
     label: "Analyse",
-    detail: "Run isolated checks, trace root causes, and evaluate projects against criteria.",
+    detail: "Finds software failure causes and organizes evidence for human review.",
   },
   {
     step: "03",
     label: "Coordinate",
-    detail: "Assemble verified fixes, evidence-backed briefs, and structured recommendations.",
+    detail: "Runs isolated software checks and gathers repeatable evidence where the product needs it.",
   },
   {
     step: "04",
     label: "Act",
-    detail: "Open fix pull requests and deliver clear reports while humans stay in control.",
+    detail: "Prepares proposed fixes and clear reports for people to review.",
   },
 ];
 
+const ARBITER_STAGES = [
+  { step: "01", label: "Ingest", detail: "Collect each team's repository, live site, and event submission." },
+  { step: "02", label: "Execute", detail: "Build and test each project on a clean computer, then open its live site on a laptop and phone." },
+  { step: "03", label: "Evaluate", detail: "Create a plain report for each team against the organiser's criteria." },
+  { step: "04", label: "Verdict", detail: "Recommend a ranking. Judges make the final decision." },
+];
+
+const GATEHUB_STAGES = [
+  { step: "01", label: "Learn", detail: "Explore curriculum, searchable notes, and lecture plans by subject." },
+  { step: "02", label: "Practise", detail: "Work through previous-year questions with explanations, organised by topic." },
+  { step: "03", label: "Test", detail: "Take timed GATE-style tests with a question palette and negative marking for MCQs." },
+  { step: "04", label: "Review", detail: "See your records, accuracy, and topics that need more practice." },
+];
+
 export function EcosystemSection() {
-  const [activeNode, setActiveNode] = useState<EcosystemNodeKey | null>(null);
-  const [activeStage, setActiveStage] = useState(0);
+  const [activeNode, setActiveNode] = useState<EcosystemNodeKey>("agentdaemon");
+  const [activeStage, setActiveStage] = useState<number>(0);
+
+  const selected = ECOSYSTEM_NODES.find((n) => n.key === activeNode) ?? ECOSYSTEM_NODES[0];
+  const stages = selected.key === "gatehub"
+    ? GATEHUB_STAGES
+    : selected.key === "arbiter"
+      ? ARBITER_STAGES
+      : LOOP_STAGES;
 
   return (
-    <section className="section ecosystem" id="ecosystem" aria-labelledby="ecosystem-title">
-      <div className="ecosystem__stage" aria-hidden="true">
-        <EcosystemWorldDynamic activeNode={activeNode} activeStage={activeStage} />
-        <div className="ecosystem__scrim" />
-      </div>
-
-      <div className="wrap ecosystem__inner">
-        <Reveal className="section__head">
-          <p className="eyebrow">The Ecosystem</p>
-          <h2 id="ecosystem-title" className="h-lg">
-            One platform. Three connected systems.
-          </h2>
-          <p className="lead" style={{ marginTop: "0.9rem" }}>
-            Hover or select any node to inspect how AgentDaemon, Incident Agent, and Arbiter operate together.
+    <section id="ecosystem" className="section-band ecosystem-band">
+      <div className="container">
+        <div className="chapter-header">
+          <span className="chapter-code">01 // ECOSYSTEM ARCHITECTURE</span>
+          <h2 className="section-title">One parent platform. Three products.</h2>
+          <p className="section-lead">
+            AgentDaemon brings together Incident Agent for software reliability, Arbiter for
+            hackathon judging, and GATE HUB, a standalone study platform for GATE CSE.
           </p>
-        </Reveal>
-
-        <div className="ecosystem__nodes" role="list" aria-label="AgentDaemon ecosystem products">
-          {ECOSYSTEM_PRODUCTS.map((item) => {
-            const isSelected = activeNode === item.key;
-            return (
-              <div
-                key={item.key}
-                role="listitem"
-                className={`eco-node eco-node--${item.key} ${isSelected ? "eco-node--active" : ""}`}
-                onMouseEnter={() => setActiveNode(item.key)}
-                onMouseLeave={() => setActiveNode(null)}
-                onFocus={() => setActiveNode(item.key)}
-              >
-                <div className="eco-node__top">
-                  <span className="eco-node__role">{item.role}</span>
-                  <span className="eco-node__host">{item.host}</span>
-                </div>
-                <h3 className="eco-node__name">{item.name}</h3>
-                <p className="eco-node__desc">{item.description}</p>
-                <a
-                  className="textlink"
-                  href={item.href}
-                  rel={item.external ? "noopener" : undefined}
-                >
-                  {item.external ? `Open ${item.name}` : "Explore architecture"}
-                  <ArrowUpRight size={14} aria-hidden="true" />
-                </a>
-              </div>
-            );
-          })}
         </div>
 
-        <div className="ecosystem__workflow" aria-label="How the platform works">
-          <div className="workflow-tabs" role="tablist" aria-label="Platform workflow stages">
-            {WORKFLOW_STAGES.map((st, idx) => (
-              <button
-                key={st.step}
-                type="button"
-                role="tab"
-                aria-selected={activeStage === idx}
-                className={`workflow-tab ${activeStage === idx ? "workflow-tab--active" : ""}`}
-                onClick={() => setActiveStage(idx)}
-              >
-                <span className="workflow-tab__num">{st.step}</span>
-                <span>{st.label}</span>
-              </button>
-            ))}
+        <div className="ecosystem-layout">
+          {/* Interactive Spatial 3D Constellation */}
+          <div className="ecosystem-stage-wrap">
+            <EcosystemWorldDynamic activeNode={activeNode} activeStage={activeStage} />
+
+            <div className="ecosystem-node-pills" role="tablist" aria-label="Select ecosystem system">
+              {ECOSYSTEM_NODES.map((node) => {
+                const isSelected = node.key === activeNode;
+                return (
+                  <button
+                    key={node.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    className={`eco-pill eco-pill--${node.accent}${isSelected ? " is-active" : ""}`}
+                    onClick={() => setActiveNode(node.key)}
+                  >
+                    <span className="eco-pill-code">{node.code}</span>
+                    <span>{node.title}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
-          <p className="workflow-detail">{WORKFLOW_STAGES[activeStage].detail}</p>
+
+          {/* Architectural Specification Panel */}
+          <div className="ecosystem-spec">
+            <div className="eco-spec-header">
+              <span className={`eco-spec-role eco-spec-role--${selected.accent}`}>
+                {selected.role}
+              </span>
+              <h3 className="eco-spec-title">{selected.title}</h3>
+              <p className="eco-spec-summary">{selected.summary}</p>
+            </div>
+
+            <ul className="eco-spec-list">
+              {selected.points.map((pt) => (
+                <li key={pt}>{pt}</li>
+              ))}
+            </ul>
+
+            {selected.href ? (
+              <a
+                href={selected.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="eco-launch-link"
+              >
+                <span>Open {selected.title}</span>
+                <ArrowUpRight size={16} aria-hidden="true" />
+              </a>
+            ) : (
+              <a href="#products" className="eco-launch-link">
+                <span>Inspect flagship systems below</span>
+                <ArrowUpRight size={16} aria-hidden="true" />
+              </a>
+            )}
+
+            {/* 4-Stage Operational Loop */}
+            <div className="eco-loop">
+              <span className="eco-loop-label">{selected.key === "gatehub" ? "Study Flow" : selected.key === "arbiter" ? "Judging Workflow" : "Operational Loop"}</span>
+              <div className="eco-loop-tabs" role="tablist" aria-label={selected.key === "gatehub" ? "GATE HUB study flow" : "Operational loop stages"}>
+                {stages.map((st, idx) => (
+                  <button
+                    key={st.step}
+                    type="button"
+                    role="tab"
+                    aria-selected={activeStage === idx}
+                    className={`eco-loop-tab${activeStage === idx ? " is-active" : ""}`}
+                    onClick={() => setActiveStage(idx)}
+                  >
+                    <span className="loop-step">{st.step}</span>
+                    <span>{st.label}</span>
+                  </button>
+                ))}
+              </div>
+              <p className="eco-loop-detail">{stages[activeStage]?.detail ?? stages[0].detail}</p>
+            </div>
+          </div>
         </div>
       </div>
     </section>

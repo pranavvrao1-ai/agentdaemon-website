@@ -63,6 +63,17 @@ export function useConversation(conversationId: string | null) {
 
       setMessages((msgsRes.data ?? []) as Message[]);
       setNotes((notesRes.data ?? []) as InternalNote[]);
+
+      // Mark unread visitor messages as read when the admin opens the conversation
+      const unreadIds = ((msgsRes.data ?? []) as Message[])
+        .filter((m) => m.sender_type === "visitor" && !m.read_at)
+        .map((m) => m.id);
+      if (unreadIds.length > 0) {
+        await supabase
+          .from("messages")
+          .update({ read_at: new Date().toISOString() } as never)
+          .in("id", unreadIds);
+      }
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Failed to load conversation",

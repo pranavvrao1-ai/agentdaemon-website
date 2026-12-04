@@ -30,7 +30,7 @@ export type Profile = {
 
 export type ConversationStatus = "active" | "waiting" | "assigned" | "resolved";
 export type ConversationMode = "ai" | "waiting_human" | "human";
-export type ProductSource = "agentdaemon" | "arbiter" | "incident-agent";
+export type ProductSource = "agentdaemon" | "arbiter" | "incident-agent" | "gatehub";
 
 export type Conversation = {
   id: string;
@@ -172,6 +172,7 @@ export type NotificationPreferences = {
   agentdaemon_enabled: boolean;
   arbiter_enabled: boolean;
   incident_agent_enabled: boolean;
+  gatehub_enabled: boolean;
   new_message_enabled: boolean;
   human_request_enabled: boolean;
   website_unavailable_enabled?: boolean;

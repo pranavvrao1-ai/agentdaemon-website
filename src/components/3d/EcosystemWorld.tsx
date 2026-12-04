@@ -1,17 +1,18 @@
 "use client";
 
 import { useMemo, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { SceneCanvas } from "./SceneCanvas";
 import type { SceneQuality } from "./useSceneQuality";
 
-export type EcosystemNodeKey = "agentdaemon" | "arbiter" | "incident-agent";
+export type EcosystemNodeKey = "agentdaemon" | "arbiter" | "incident-agent" | "gatehub";
 
 const NODE_POSITIONS: Record<EcosystemNodeKey, [number, number, number]> = {
   agentdaemon: [0, 1.45, -0.3],
   arbiter: [-2.65, -0.65, 0.35],
   "incident-agent": [2.65, -0.65, 0.35],
+  gatehub: [0, -1.9, 0.35],
 };
 
 function EcosystemAssembly({
@@ -25,9 +26,10 @@ function EcosystemAssembly({
 }) {
   const coreRef = useRef<THREE.Group>(null);
   const pulsesRef = useRef<THREE.InstancedMesh>(null);
+  const { camera } = useThree();
 
   const titaniumMat = useMemo(
-    () => new THREE.MeshStandardMaterial({ color: "#1c1924", metalness: 0.92, roughness: 0.22 }),
+    () => new THREE.MeshStandardMaterial({ color: "#565163", metalness: 0.88, roughness: 0.22 }),
     [],
   );
   const goldMat = useMemo(
@@ -63,6 +65,16 @@ function EcosystemAssembly({
       }),
     [],
   );
+  const gatehubMat = useMemo(
+    () => new THREE.MeshStandardMaterial({
+      color: "#8d4b32",
+      metalness: 0.8,
+      roughness: 0.24,
+      emissive: "#5e291c",
+      emissiveIntensity: 0.8,
+    }),
+    [],
+  );
 
   const curves = useMemo(() => {
     const center = new THREE.Vector3(0, 0, 0);
@@ -84,6 +96,17 @@ function EcosystemAssembly({
 
   useFrame(({ clock }) => {
     const t = clock.getElapsedTime();
+    const targetNodePos = activeNode ? NODE_POSITIONS[activeNode] : [0, 0.25, 0];
+    const isMobile = quality.tier === "mobile";
+    const camTargetX = activeNode ? targetNodePos[0] * (isMobile ? 0.22 : 0.35) : 0;
+    const camTargetY = activeNode ? 0.3 + targetNodePos[1] * 0.25 : isMobile ? 0.05 : 0.25;
+    const camTargetZ = isMobile ? (activeNode ? 10.4 : 11.2) : activeNode ? 7.4 : 8.2;
+
+    camera.position.x = THREE.MathUtils.lerp(camera.position.x, camTargetX, 0.05);
+    camera.position.y = THREE.MathUtils.lerp(camera.position.y, camTargetY, 0.05);
+    camera.position.z = THREE.MathUtils.lerp(camera.position.z, camTargetZ, 0.05);
+    camera.lookAt(camTargetX * 0.55, targetNodePos[1] * 0.2 - (isMobile ? 0.28 : 0), 0);
+
     if (!quality.reducedMotion && coreRef.current) {
       coreRef.current.rotation.y = t * 0.22 + activeStage * 0.45;
       coreRef.current.rotation.x = Math.sin(t * 0.3) * 0.12;
@@ -126,11 +149,11 @@ function EcosystemAssembly({
         <mesh key={idx} geometry={geo} material={goldMat} />
       ))}
 
-      {/* Three Product Nodes */}
+      {/* The parent platform and its three product nodes */}
       {(Object.keys(NODE_POSITIONS) as EcosystemNodeKey[]).map((key) => {
         const pos = NODE_POSITIONS[key];
         const isActive = activeNode === key;
-        const mat = key === "arbiter" ? wineMat : key === "incident-agent" ? crimsonMat : goldMat;
+        const mat = key === "arbiter" ? wineMat : key === "incident-agent" ? crimsonMat : key === "gatehub" ? gatehubMat : goldMat;
         const scale = isActive ? 1.24 : 1;
         return (
           <group key={key} position={pos} scale={scale}>
@@ -166,7 +189,7 @@ export function EcosystemWorldScene({
   return (
     <SceneCanvas
       className="ecosystem-3d-canvas"
-      cameraPosition={[0, 0.25, 6.8]}
+      cameraPosition={[0, 0.25, 8.2]}
       fov={40}
       fallback={<div className="world-3d-fallback" aria-hidden="true" />}
     >

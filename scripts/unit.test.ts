@@ -12,6 +12,13 @@ import {
   truncate,
 } from "../src/lib/validation.ts";
 import { buildSystemPrompt, ESCALATION_MESSAGE } from "../src/lib/ai/prompts.ts";
+import { buildNotificationPayload, dispatchPushNotifications } from "../src/lib/push.ts";
+import {
+  fingerprintEndpoint,
+  isReceiptStage,
+  signDeliveryReceiptToken,
+  verifyDeliveryReceiptToken,
+} from "../src/lib/push-receipt.ts";
 
 describe("validation helpers", () => {
   it("validates non-empty strings", () => {
@@ -403,5 +410,91 @@ describe("Google Gemini AI provider", () => {
         e.code === "network_error" &&
         !e.message.includes("super-secret-key"),
     );
+  });
+});
+
+describe("Web Push notification payload & deduplication", () => {
+  it("formats product-specific WhatsApp-style titles, previews, tags, and deep links", () => {
+    const arbiterRaw = buildNotificationPayload({
+      conversationId: "conv-123",
+      productSource: "arbiter",
+      eventType: "new_message",
+      visitorName: "Rohan",
+      preview: "How do judges score projects?",
+      eventId: "evt-1",
+    });
+    const arbiter = JSON.parse(arbiterRaw);
+    assert.equal(arbiter.title, "Arbiter — New visitor message");
+    assert.ok(arbiter.body.includes("Visitor: Rohan"));
+    assert.ok(arbiter.body.includes("How do judges score projects?"));
+    assert.equal(arbiter.tag, "conv-conv-123");
+    assert.equal(arbiter.url, "/admin/conversations?id=conv-123");
+
+    const incidentRaw = buildNotificationPayload({
+      conversationId: "conv-456",
+      productSource: "incident-agent",
+      eventType: "human_request",
+      visitorName: "Ananya",
+      preview: "Need human help with Push Guard",
+    });
+    const incident = JSON.parse(incidentRaw);
+    assert.equal(incident.title, "Incident Agent — Human support requested");
+    assert.equal(incident.tag, "conv-conv-456");
+    assert.equal(incident.url, "/admin/conversations?id=conv-456");
+  });
+
+  it("deduplicates repeated eventIds before dispatching", async () => {
+    const prevPub = process.env.VAPID_PUBLIC_KEY;
+    const prevPriv = process.env.VAPID_PRIVATE_KEY;
+    delete process.env.VAPID_PUBLIC_KEY;
+    delete process.env.VAPID_PRIVATE_KEY;
+
+    const first = await dispatchPushNotifications({
+      conversationId: "conv-dedup",
+      productSource: "agentdaemon",
+      eventType: "new_message",
+      eventId: "dedup-event-1",
+    });
+    assert.equal(first.skipped, true);
+    assert.equal(first.reason, "missing_vapid_config");
+
+    const second = await dispatchPushNotifications({
+      conversationId: "conv-dedup",
+      productSource: "agentdaemon",
+      eventType: "new_message",
+      eventId: "dedup-event-1",
+    });
+    assert.equal(second.skipped, true);
+    assert.equal(second.reason, "duplicate_event");
+
+    if (prevPub !== undefined) process.env.VAPID_PUBLIC_KEY = prevPub;
+    if (prevPriv !== undefined) process.env.VAPID_PRIVATE_KEY = prevPriv;
+  });
+
+  it("signs and verifies delivery receipt tokens and endpoint fingerprints", () => {
+    const id = "11111111-1111-4111-8111-111111111111";
+    const token = signDeliveryReceiptToken(id);
+    assert.equal(verifyDeliveryReceiptToken(id, token), true);
+    assert.equal(verifyDeliveryReceiptToken(id, "tampered"), false);
+    assert.equal(verifyDeliveryReceiptToken("22222222-2222-4222-8222-222222222222", token), false);
+
+    const fp = fingerprintEndpoint("https://fcm.googleapis.com/fcm/send/abc123");
+    assert.equal(fp.length, 12);
+    assert.equal(isReceiptStage("PUSH_EVENT_RECEIVED"), true);
+    assert.equal(isReceiptStage("INVALID_STAGE"), false);
+
+    const minimal = JSON.parse(
+      buildNotificationPayload({
+        conversationId: "00000000-0000-0000-0000-000000000000",
+        productSource: "agentdaemon",
+        eventType: "new_message",
+        deliveryId: id,
+        receiptToken: token,
+        minimal: true,
+      }),
+    );
+    assert.equal(minimal.title, "AgentDaemon Test");
+    assert.equal(minimal.minimal, true);
+    assert.equal(minimal.deliveryId, id);
   });
 });

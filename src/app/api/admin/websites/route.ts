@@ -44,7 +44,7 @@ export async function GET(request: NextRequest) {
       Promise.all(
         ALL_PRODUCT_SOURCES.map(async (p) => {
           const def = PRODUCT_REGISTRY[p];
-          const probe = await probeWebsite(`https://${def.domain}`);
+          const probe = await probeWebsite(def.probeUrl ?? `https://${def.domain}`);
           return [p, probe] as const;
         }),
       ),
@@ -86,9 +86,9 @@ export async function GET(request: NextRequest) {
         product: p,
         name: def.name,
         domain: def.domain,
-        url: `https://${def.domain}`,
+        url: def.probeUrl ?? `https://${def.domain}`,
         probe,
-        activeVisitors: liveCounts.get(p)?.size ?? 0,
+        activeSessions: liveCounts.get(p)?.size ?? 0,
         openConversations: openCounts.get(p) ?? 0,
         remoteConnected: p === "agentdaemon",
         config: cfg ?? {
@@ -126,6 +126,12 @@ export async function PATCH(request: NextRequest) {
 
     if (!body || !isProductSource(body.product)) {
       return validationError({ product: "Valid product identifier is required" });
+    }
+    if (body.product === "gatehub") {
+      return NextResponse.json(
+        { error: "GATE HUB is hosted independently; website controls are managed in its repository." },
+        { status: 409 },
+      );
     }
 
     const updates: {

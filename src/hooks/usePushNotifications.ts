@@ -7,12 +7,54 @@ import type { NotificationPreferences } from "@/lib/supabase/types";
 export type RegisteredDevice = {
   id: string;
   endpoint: string;
+  endpoint_fingerprint?: string;
   device_name: string | null;
   user_agent: string | null;
   created_at: string;
   updated_at: string;
   last_used_at: string | null;
 };
+
+export type PushDiagnostics = {
+  swRegistered: boolean;
+  swScope: string | null;
+  swActive: boolean;
+  swControllerActive: boolean;
+  swVersion: string | null;
+  localFingerprint: string | null;
+  subscriptionMatched: boolean;
+};
+
+async function computeFingerprint(endpoint: string): Promise<string | null> {
+  try {
+    if (!crypto?.subtle) return null;
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(endpoint));
+    return Array.from(new Uint8Array(buf))
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("")
+      .slice(0, 12);
+  } catch {
+    return null;
+  }
+}
+
+async function querySwVersion(worker: ServiceWorker | null): Promise<string | null> {
+  if (!worker) return null;
+  return new Promise((resolve) => {
+    const channel = new MessageChannel();
+    const timer = setTimeout(() => resolve(null), 1000);
+    channel.port1.onmessage = (e) => {
+      clearTimeout(timer);
+      resolve(typeof e.data?.version === "string" ? e.data.version : null);
+    };
+    try {
+      worker.postMessage({ type: "GET_VERSION" }, [channel.port2]);
+    } catch {
+      clearTimeout(timer);
+      resolve(null);
+    }
+  });
+}
 
 function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
@@ -33,6 +75,15 @@ export function usePushNotifications() {
   const [vapidPublicKey, setVapidPublicKey] = useState<string | null>(null);
   const [subscribedEndpoint, setSubscribedEndpoint] = useState<string | null>(null);
   const [devices, setDevices] = useState<RegisteredDevice[]>([]);
+  const [diagnostics, setDiagnostics] = useState<PushDiagnostics>({
+    swRegistered: false,
+    swScope: null,
+    swActive: false,
+    swControllerActive: false,
+    swVersion: null,
+    localFingerprint: null,
+    subscriptionMatched: false,
+  });
   const [preferences, setPreferences] = useState<NotificationPreferences | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -77,9 +128,11 @@ export function usePushNotifications() {
         setVapidConfigured(Boolean(v.configured));
         setVapidPublicKey(v.publicKey ?? null);
       }
+      let loadedDevices: RegisteredDevice[] = [];
       if (devRes.ok) {
         const d = await devRes.json();
-        setDevices(d.devices ?? []);
+        loadedDevices = d.devices ?? [];
+        setDevices(loadedDevices);
       }
       if (prefRes.ok) {
         const p = await prefRes.json();
@@ -89,9 +142,30 @@ export function usePushNotifications() {
       if (isSupported) {
         const reg = await navigator.serviceWorker.register("/sw.js", {
           scope: "/",
+          updateViaCache: "none",
         });
+        await reg.update().catch(() => {});
         const existing = await reg.pushManager.getSubscription();
-        setSubscribedEndpoint(existing?.endpoint ?? null);
+        const endpoint = existing?.endpoint ?? null;
+        setSubscribedEndpoint(endpoint);
+        const fp = endpoint ? await computeFingerprint(endpoint) : null;
+        const activeWorker = reg.active ?? navigator.serviceWorker.controller ?? null;
+        const swVersion = await querySwVersion(activeWorker);
+        const matched = Boolean(
+          fp &&
+            loadedDevices.some(
+              (dev) => dev.endpoint_fingerprint === fp || dev.endpoint === endpoint,
+            ),
+        );
+        setDiagnostics({
+          swRegistered: true,
+          swScope: reg.scope ?? null,
+          swActive: Boolean(reg.active),
+          swControllerActive: Boolean(navigator.serviceWorker.controller),
+          swVersion,
+          localFingerprint: fp,
+          subscriptionMatched: matched,
+        });
       }
     } catch (err) {
       console.error("[push] init error:", err);
@@ -217,24 +291,48 @@ export function usePushNotifications() {
     [getAuthHeaders],
   );
 
-  const sendTestPush = useCallback(async () => {
-    setBusy(true);
-    setError(null);
-    try {
+  const sendTestPush = useCallback(
+    async (options?: { minimal?: boolean }) => {
+      setBusy(true);
+      setError(null);
+      try {
+        const headers = await getAuthHeaders();
+        const res = await fetch("/api/admin/push/test", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...headers },
+          body: JSON.stringify({ minimal: Boolean(options?.minimal) }),
+        });
+        if (!res.ok) throw new Error("Failed to send test push");
+        return await res.json();
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Test push failed");
+        return null;
+      } finally {
+        setBusy(false);
+      }
+    },
+    [getAuthHeaders],
+  );
+
+  const fetchReceipts = useCallback(
+    async (deliveryId: string) => {
       const headers = await getAuthHeaders();
-      const res = await fetch("/api/admin/push/test", {
-        method: "POST",
-        headers,
-      });
-      if (!res.ok) throw new Error("Failed to send test push");
-      return await res.json();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Test push failed");
-      return null;
-    } finally {
-      setBusy(false);
-    }
-  }, [getAuthHeaders]);
+      const res = await fetch(
+        `/api/admin/push/receipt?deliveryId=${encodeURIComponent(deliveryId)}`,
+        { headers, cache: "no-store" },
+      );
+      if (!res.ok) return [];
+      const data = await res.json();
+      return (data.receipts ?? []) as Array<{
+        id: string;
+        stage: string;
+        result: string;
+        metadata: Record<string, unknown>;
+        created_at: string;
+      }>;
+    },
+    [getAuthHeaders],
+  );
 
   return {
     supported,
@@ -242,6 +340,7 @@ export function usePushNotifications() {
     vapidConfigured,
     subscribedEndpoint,
     devices,
+    diagnostics,
     preferences,
     loading,
     busy,
@@ -250,6 +349,7 @@ export function usePushNotifications() {
     removeDevice,
     updatePreferences,
     sendTestPush,
+    fetchReceipts,
     refresh,
   };
 }

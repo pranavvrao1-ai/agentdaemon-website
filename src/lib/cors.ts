@@ -24,10 +24,10 @@ export function getCorsHeaders(request: NextRequest): Record<string, string> {
 }
 
 /** Attach allowlisted CORS headers to a NextResponse. */
-export function withCors(
+export function withCors<T extends Response>(
   request: NextRequest,
-  response: NextResponse,
-): NextResponse {
+  response: T,
+): T {
   const headers = getCorsHeaders(request);
   for (const [k, v] of Object.entries(headers)) {
     response.headers.set(k, v);

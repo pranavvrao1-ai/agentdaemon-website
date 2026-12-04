@@ -2,11 +2,16 @@ import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@/lib/supabase/server";
 import { handleCorsOptions, withCors } from "@/lib/cors";
 import { resolveProductSource } from "@/lib/products";
+import {
+  isGateHubAnalyticsPath,
+  isGateHubSessionId,
+  sanitizeGateHubReferrer,
+  sanitizeGateHubUtmSource,
+} from "@/lib/gatehub-analytics";
 import { checkDistributedRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 import { isNonEmptyString, parseJsonBody, truncate } from "@/lib/validation";
 
 const BOT_UA_RE = /\b(bot|crawler|spider|headless|slurp|curl|wget|python-requests|go-http-client|lighthouse)\b/i;
-
 function parseDeviceType(ua: string): "desktop" | "tablet" | "mobile" {
   if (/iPad|Tablet|PlayBook|Silk/i.test(ua)) return "tablet";
   if (/Mobi|Android|iPhone|iPod/i.test(ua)) return "mobile";
@@ -28,7 +33,7 @@ export function OPTIONS(request: NextRequest) {
 
 /**
  * POST /api/analytics/collect
- * Privacy-conscious first-party page-view ingestion across all 3 products.
+ * Privacy-conscious first-party page-view ingestion across the product ecosystem.
  */
 export async function POST(request: NextRequest) {
   try {
@@ -44,7 +49,7 @@ export async function POST(request: NextRequest) {
 
     const rl = await checkDistributedRateLimit(`analytics:${ip}`, 60, 60_000);
     if (!rl.allowed) {
-      return withCors(request, rateLimitResponse(rl) as unknown as NextResponse);
+      return withCors(request, rateLimitResponse(rl));
     }
 
     const body = await parseJsonBody<{
@@ -71,20 +76,39 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const sessionId = body.sessionId.trim();
+    if (resolved.product === "gatehub" && !isGateHubSessionId(sessionId)) {
+      return withCors(
+        request,
+        NextResponse.json({ error: "GateHub analytics requires a privacy-safe session ID" }, { status: 400 }),
+      );
+    }
+
     const rawPath = isNonEmptyString(body.path) ? body.path.trim() : "/";
     const cleanPath = truncate(rawPath.split("?")[0] || "/", 200);
-    const referrer = isNonEmptyString(body.referrer)
-      ? truncate(body.referrer.trim(), 300)
-      : null;
-    const utmSource = isNonEmptyString(body.utmSource)
-      ? truncate(body.utmSource.trim(), 80)
-      : null;
-    const country = request.headers.get("cf-ipcountry")?.trim() || null;
+    if (resolved.product === "gatehub" && !isGateHubAnalyticsPath(cleanPath)) {
+      return withCors(
+        request,
+        NextResponse.json({ error: "GateHub analytics accepts only coarse app sections" }, { status: 400 }),
+      );
+    }
+
+    const rawReferrer = isNonEmptyString(body.referrer) ? body.referrer.trim() : null;
+    const referrer = resolved.product === "gatehub"
+      ? sanitizeGateHubReferrer(rawReferrer)
+      : rawReferrer ? truncate(rawReferrer, 300) : null;
+    const rawUtmSource = isNonEmptyString(body.utmSource) ? body.utmSource.trim() : null;
+    const utmSource = resolved.product === "gatehub"
+      ? sanitizeGateHubUtmSource(rawUtmSource)
+      : rawUtmSource ? truncate(rawUtmSource, 80) : null;
+    const country = resolved.product === "gatehub"
+      ? null
+      : request.headers.get("cf-ipcountry")?.trim() || null;
 
     const supabase = createServerClient();
     const { error } = await supabase.from("analytics_events").insert({
       product_source: resolved.product,
-      session_id: truncate(body.sessionId.trim(), 80),
+      session_id: truncate(sessionId, 80),
       path: cleanPath,
       referrer,
       utm_source: utmSource,
@@ -102,6 +126,6 @@ export async function POST(request: NextRequest) {
 
     return withCors(request, NextResponse.json({ accepted: true }, { status: 201 }));
   } catch {
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    return withCors(request, NextResponse.json({ error: "Internal server error" }, { status: 500 }));
   }
 }

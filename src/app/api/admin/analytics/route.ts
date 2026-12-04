@@ -170,8 +170,7 @@ export async function GET(request: NextRequest) {
       from: fromIso,
       to: toIso,
       summary: {
-        liveVisitors: liveSessions.size,
-        uniqueVisitors: sessions.size,
+        liveSessions: liveSessions.size,
         pageViews: events.length,
         sessions: sessions.size,
         openConversations: convs.filter((c) => c.status !== "resolved").length,
@@ -184,8 +183,8 @@ export async function GET(request: NextRequest) {
         const b = perProduct.get(p)!;
         return {
           product: p,
-          liveVisitors: b.live.size,
-          uniqueVisitors: b.sessions.size,
+          liveSessions: b.live.size,
+          sessions: b.sessions.size,
           pageViews: b.views,
           openConversations: b.openConvs,
         };

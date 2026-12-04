@@ -8,7 +8,7 @@ import { Contact } from "@/components/Contact";
 import { Footer } from "@/components/Footer";
 import { products, site } from "@/content/site";
 
-// Structured data: the organisation and its two products, with only facts from the sources.
+// Structured data: the parent company and its three products, with facts from their current sources.
 const jsonLd = {
   "@context": "https://schema.org",
   "@type": "Organization",
@@ -22,7 +22,7 @@ const jsonLd = {
     name: p.name,
     url: p.href,
     description: p.oneLine,
-    applicationCategory: "DeveloperApplication",
+    applicationCategory: p.id === "gatehub" ? "EducationalApplication" : "DeveloperApplication",
   })),
 };
 

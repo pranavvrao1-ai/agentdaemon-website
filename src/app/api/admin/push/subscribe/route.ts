@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/auth";
+import { fingerprintEndpoint } from "@/lib/push-receipt";
 import { isNonEmptyString, isUuid, parseJsonBody, truncate, validationError } from "@/lib/validation";
 
 /**
@@ -23,7 +24,12 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "Failed to load devices" }, { status: 500 });
     }
 
-    return NextResponse.json({ devices: data ?? [] });
+    const devices = (data ?? []).map((d) => ({
+      ...d,
+      endpoint_fingerprint: fingerprintEndpoint(d.endpoint),
+    }));
+
+    return NextResponse.json({ devices });
   } catch (err) {
     console.error("GET /api/admin/push/subscribe error:", err);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });

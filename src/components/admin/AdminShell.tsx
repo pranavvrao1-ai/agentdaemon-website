@@ -15,6 +15,7 @@ import { AuthGuard } from "./AuthGuard";
 import { AdminSidebar } from "./AdminSidebar";
 import { NotificationBell } from "./NotificationBell";
 import { ProductProvider, useGlobalProduct, type GlobalProductFilter } from "./ProductContext";
+import { useVisualViewport } from "@/hooks/useVisualViewport";
 
 const PUBLIC_ADMIN_PATHS = ["/admin/login", "/admin/setup"];
 
@@ -23,6 +24,7 @@ const PRODUCT_OPTIONS: Array<{ key: GlobalProductFilter; label: string }> = [
   { key: "agentdaemon", label: "AgentDaemon" },
   { key: "arbiter", label: "Arbiter" },
   { key: "incident-agent", label: "Incident Agent" },
+  { key: "gatehub", label: "GATE HUB" },
 ];
 
 function GlobalProductBar() {
@@ -98,6 +100,60 @@ function MobileBottomNav() {
   );
 }
 
+function AdminLayoutFrame({
+  children,
+  online,
+  isConversations,
+}: {
+  children: React.ReactNode;
+  online: boolean;
+  isConversations: boolean;
+}) {
+  const { mobileChatOpen } = useGlobalProduct();
+  const chatFullscreen = isConversations && mobileChatOpen;
+  useVisualViewport(chatFullscreen);
+
+  return (
+    <div
+      className="admin-layout"
+      data-mobile-chat-open={chatFullscreen ? "true" : "false"}
+    >
+      <Suspense fallback={<aside className="admin-sidebar" />}>
+        <AdminSidebar />
+      </Suspense>
+
+      <header className="mobile-appbar">
+        <Link href="/admin" className="mobile-appbar__brand">
+          <img src="/images/crest.webp" width={22} height={22} alt="" />
+          <span>Command Centre</span>
+        </Link>
+        <div className="mobile-appbar__right">
+          {!online && (
+            <span className="mobile-offline-pill" role="status">
+              <WifiOff size={12} aria-hidden="true" />
+              Offline
+            </span>
+          )}
+          <NotificationBell />
+        </div>
+      </header>
+
+      <div className="admin-main-column">
+        <GlobalProductBar />
+        <main
+          className={`admin-content ${isConversations ? "admin-content--flush" : ""}`}
+        >
+          {children}
+        </main>
+      </div>
+
+      <Suspense fallback={null}>
+        <MobileBottomNav />
+      </Suspense>
+    </div>
+  );
+}
+
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [online, setOnline] = useState(true);
@@ -108,7 +164,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (typeof window === "undefined") return;
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {});
+      navigator.serviceWorker
+        .register("/sw.js", { scope: "/", updateViaCache: "none" })
+        .catch(() => {});
     }
     setOnline(navigator.onLine);
     const onOnline = () => setOnline(true);
@@ -130,40 +188,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   return (
     <AuthGuard>
       <ProductProvider>
-        <div className="admin-layout">
-          <Suspense fallback={<aside className="admin-sidebar" />}>
-            <AdminSidebar />
-          </Suspense>
-
-          <header className="mobile-appbar">
-            <Link href="/admin" className="mobile-appbar__brand">
-              <img src="/images/crest.webp" width={22} height={22} alt="" />
-              <span>Command Centre</span>
-            </Link>
-            <div className="mobile-appbar__right">
-              {!online && (
-                <span className="mobile-offline-pill" role="status">
-                  <WifiOff size={12} aria-hidden="true" />
-                  Offline
-                </span>
-              )}
-              <NotificationBell />
-            </div>
-          </header>
-
-          <div className="admin-main-column">
-            <GlobalProductBar />
-            <main
-              className={`admin-content ${isConversations ? "admin-content--flush" : ""}`}
-            >
-              {children}
-            </main>
-          </div>
-
-          <Suspense fallback={null}>
-            <MobileBottomNav />
-          </Suspense>
-        </div>
+        <AdminLayoutFrame online={online} isConversations={isConversations}>
+          {children}
+        </AdminLayoutFrame>
       </ProductProvider>
     </AuthGuard>
   );

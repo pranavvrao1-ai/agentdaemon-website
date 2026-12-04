@@ -18,14 +18,14 @@ import {
 import { useAdminFetch } from "@/hooks/useAdminFetch";
 import { useGlobalProduct } from "@/components/admin/ProductContext";
 import { NotificationBell } from "@/components/admin/NotificationBell";
+import type { ProductSource } from "@/lib/products";
 
 type TimeRange = "live" | "24h" | "7d" | "30d";
 
 type AnalyticsResponse = {
   available: boolean;
   summary: {
-    liveVisitors: number;
-    uniqueVisitors: number;
+    liveSessions: number;
     pageViews: number;
     sessions: number;
     openConversations: number;
@@ -35,9 +35,9 @@ type AnalyticsResponse = {
     resolvedConversations: number;
   };
   byProduct: Array<{
-    product: "agentdaemon" | "arbiter" | "incident-agent";
-    liveVisitors: number;
-    uniqueVisitors: number;
+    product: ProductSource;
+    liveSessions: number;
+    sessions: number;
     pageViews: number;
     openConversations: number;
   }>;
@@ -45,11 +45,11 @@ type AnalyticsResponse = {
 
 type WebsitesResponse = {
   websites: Array<{
-    product: "agentdaemon" | "arbiter" | "incident-agent";
+    product: ProductSource;
     name: string;
     domain: string;
     probe: { available: boolean; status: number; latencyMs: number; checkedAt: string };
-    activeVisitors: number;
+    activeSessions: number;
     openConversations: number;
   }>;
 };
@@ -100,7 +100,7 @@ export default function AdminOverviewPage() {
       <header className="ops-header">
         <div>
           <h1 className="ops-title">Command Overview</h1>
-          <p className="ops-subtitle">Unified telemetry across AgentDaemon, Arbiter, and Incident Agent</p>
+          <p className="ops-subtitle">Unified telemetry across AgentDaemon, Incident Agent, Arbiter, and GATE HUB</p>
         </div>
         <div className="ops-header__actions">
           <div className="ops-range-pills" role="group" aria-label="Time range">
@@ -138,12 +138,12 @@ export default function AdminOverviewPage() {
 
       <section className="ops-kpi-grid" aria-label="Global statistics">
         <div className="ops-kpi">
-          <span className="ops-kpi__label"><Activity size={13} /> Live Visitors</span>
-          <strong className="ops-kpi__val">{loading ? "—" : s?.liveVisitors ?? 0}</strong>
+          <span className="ops-kpi__label"><Activity size={13} /> Live Sessions</span>
+          <strong className="ops-kpi__val">{loading ? "—" : s?.liveSessions ?? 0}</strong>
         </div>
         <div className="ops-kpi">
-          <span className="ops-kpi__label"><Users size={13} /> Unique Visitors</span>
-          <strong className="ops-kpi__val">{loading ? "—" : s?.uniqueVisitors ?? 0}</strong>
+          <span className="ops-kpi__label"><Users size={13} /> Sessions</span>
+          <strong className="ops-kpi__val">{loading ? "—" : s?.sessions ?? 0}</strong>
         </div>
         <div className="ops-kpi">
           <span className="ops-kpi__label"><Eye size={13} /> Page Views</span>
@@ -198,8 +198,8 @@ export default function AdminOverviewPage() {
 
                 <dl className="ops-product-metrics">
                   <div>
-                    <dt>Live Visitors</dt>
-                    <dd>{pStats?.liveVisitors ?? site.activeVisitors}</dd>
+                    <dt>Live Sessions</dt>
+                    <dd>{pStats?.liveSessions ?? site.activeSessions}</dd>
                   </div>
                   <div>
                     <dt>Traffic ({range})</dt>
@@ -220,7 +220,7 @@ export default function AdminOverviewPage() {
                     <MessageSquare size={13} /> Support
                   </Link>
                   <Link href="/admin/websites" className="admin-btn admin-btn--secondary admin-btn--sm">
-                    <Globe size={13} /> Controls
+                    <Globe size={13} /> {site.product === "agentdaemon" ? "Controls" : "Status"}
                   </Link>
                 </div>
               </article>

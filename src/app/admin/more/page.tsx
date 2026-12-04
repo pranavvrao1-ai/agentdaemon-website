@@ -43,7 +43,7 @@ export default function AdminMorePage() {
     },
     {
       title: "Visitor Directory",
-      desc: "Recent support sessions across AgentDaemon, Arbiter, and Incident Agent",
+      desc: "Recent support sessions across AgentDaemon, Incident Agent, Arbiter, and GATE HUB",
       href: "/admin/visitors",
       icon: Users,
     },

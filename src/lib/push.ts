@@ -21,52 +21,95 @@ export type PushDispatchInput = {
   preview?: string | null;
   assignedAdminId?: string | null;
   excludeAdminId?: string | null;
+  eventId?: string | null;
+  deliveryId?: string | null;
+  receiptToken?: string | null;
+  minimal?: boolean;
 };
 
-let vapidConfigured = false;
+export type PushDeliveryAttempt = {
+  deviceName: string;
+  host: string;
+  endpointFingerprint?: string;
+  ok: boolean;
+  statusCode: number;
+  reason?: string;
+};
 
-function ensureVapid(): boolean {
-  const publicKey = process.env.VAPID_PUBLIC_KEY;
-  const privateKey = process.env.VAPID_PRIVATE_KEY;
-  const subject = process.env.VAPID_SUBJECT || "mailto:contact@agentdaemon.xyz";
+export type PushDispatchResult = {
+  sent: number;
+  failed: number;
+  skipped: boolean;
+  reason?: string;
+  deliveries?: PushDeliveryAttempt[];
+};
 
-  if (!publicKey || !privateKey) {
-    return false;
+const recentEventIds = new Set<string>();
+
+function rememberEventId(eventId?: string | null): boolean {
+  if (!eventId) return false;
+  if (recentEventIds.has(eventId)) return true;
+  if (recentEventIds.size > 500) {
+    const first = recentEventIds.values().next().value;
+    if (first) recentEventIds.delete(first);
   }
+  recentEventIds.add(eventId);
+  return false;
+}
 
-  if (!vapidConfigured) {
-    webpush.setVapidDetails(subject, publicKey, privateKey);
-    vapidConfigured = true;
-  }
-  return true;
+function getVapidConfig() {
+  const publicKey = process.env.VAPID_PUBLIC_KEY?.trim();
+  const privateKey = process.env.VAPID_PRIVATE_KEY?.trim();
+  const subject = process.env.VAPID_SUBJECT?.trim() || "mailto:contact@agentdaemon.xyz";
+  if (!publicKey || !privateKey) return null;
+  return { publicKey, privateKey, subject };
 }
 
 export function getVapidPublicKey(): string | null {
-  return process.env.VAPID_PUBLIC_KEY || null;
+  return process.env.VAPID_PUBLIC_KEY?.trim() || null;
 }
 
-function buildNotificationPayload(input: PushDispatchInput) {
+export function buildNotificationPayload(input: PushDispatchInput) {
+  if (input.minimal) {
+    return JSON.stringify({
+      title: "AgentDaemon Test",
+      body: "Android push delivery verification.",
+      tag: `test-${input.deliveryId || Date.now()}`,
+      url: "/admin/conversations",
+      minimal: true,
+      deliveryId: input.deliveryId ?? null,
+      receiptToken: input.receiptToken ?? null,
+      timestamp: Date.now(),
+    });
+  }
+
   const product = PRODUCT_REGISTRY[input.productSource] ?? PRODUCT_REGISTRY.agentdaemon;
-  const visitor = input.visitorName?.trim() || "Visitor";
+  const visitor = input.visitorName?.trim() || "Anonymous Visitor";
   const previewText = input.preview?.trim()
-    ? input.preview.trim().slice(0, 120)
+    ? input.preview.trim().replace(/\s+/g, " ").slice(0, 140)
     : null;
 
-  let title = `${product.name}: New activity`;
-  let body = `Update on ${product.name}.`;
+  let title = `${product.name} — Activity`;
+  let body = `Visitor: ${visitor}`;
 
   if (input.eventType === "human_request") {
     title = `${product.name} — Human support requested`;
-    body = `${visitor} on ${product.name} wants to speak with your team.`;
+    body = previewText
+      ? `Visitor: ${visitor}\n${previewText}`
+      : `Visitor: ${visitor}\nRequested to speak with your team.`;
   } else if (input.eventType === "new_conversation") {
-    title = `${product.name} — New customer message`;
-    body = previewText ? `${visitor}: ${previewText}` : `A visitor started a chat on ${product.name}.`;
+    title = `${product.name} — New visitor conversation`;
+    body = previewText
+      ? `Visitor: ${visitor}\n${previewText}`
+      : `Visitor: ${visitor}\nStarted a conversation on ${product.name}.`;
   } else if (input.eventType === "assigned") {
     title = `${product.name} — Conversation assigned`;
-    body = `${visitor}'s conversation was assigned to you.`;
+    body = `Visitor: ${visitor}\nAssigned to you.`;
   } else if (input.eventType === "new_message") {
-    title = `${product.name} — New support reply`;
-    body = previewText ? `${visitor}: ${previewText}` : `${visitor} replied on ${product.name}.`;
+    title = `${product.name} — New visitor message`;
+    body = previewText
+      ? `Visitor: ${visitor}\n${previewText}`
+      : `Visitor: ${visitor}\nSent a message on ${product.name}.`;
   } else if (input.eventType === "website_unavailable") {
     title = `${product.name} — Website unavailable`;
     body = previewText || `${product.domain} failed its availability health check.`;
@@ -97,7 +140,7 @@ function buildNotificationPayload(input: PushDispatchInput) {
     body,
     tag: isInfraEvent
       ? `infra-${input.productSource}-${input.eventType}`
-      : `conv-${input.conversationId}-${input.eventType}`,
+      : `conv-${input.conversationId}`,
     url: isInfraEvent
       ? input.eventType === "website_unavailable"
         ? "/admin/websites"
@@ -106,26 +149,32 @@ function buildNotificationPayload(input: PushDispatchInput) {
     conversationId: input.conversationId,
     productSource: input.productSource,
     eventType: input.eventType,
+    eventId: input.eventId ?? null,
+    deliveryId: input.deliveryId ?? null,
+    receiptToken: input.receiptToken ?? null,
     timestamp: Date.now(),
   });
 }
 
 /**
- * Send Web Push notifications to eligible admin devices.
- * Respects per-admin notification preferences, never notifies the acting admin
- * of their own action, and deletes expired (404/410) subscriptions automatically.
+ * Send Web Push notifications using Cloudflare Workers-compatible `fetch()`
+ * paired with `web-push` RFC 8291 encryption & RFC 8292 VAPID signing.
  */
 export async function dispatchPushNotifications(
   input: PushDispatchInput,
-): Promise<{ sent: number; failed: number; skipped: boolean }> {
-  if (!ensureVapid()) {
-    return { sent: 0, failed: 0, skipped: true };
+): Promise<PushDispatchResult> {
+  if (rememberEventId(input.eventId)) {
+    return { sent: 0, failed: 0, skipped: true, reason: "duplicate_event" };
+  }
+
+  const vapid = getVapidConfig();
+  if (!vapid) {
+    return { sent: 0, failed: 0, skipped: true, reason: "missing_vapid_config" };
   }
 
   try {
     const supabase = createServerClient();
 
-    // Target either the assigned admin (if assigned) or all admins
     let targetAdminIds: string[] = [];
     if (input.assignedAdminId) {
       targetAdminIds = [input.assignedAdminId];
@@ -142,10 +191,9 @@ export async function dispatchPushNotifications(
     }
 
     if (targetAdminIds.length === 0) {
-      return { sent: 0, failed: 0, skipped: true };
+      return { sent: 0, failed: 0, skipped: true, reason: "no_target_admins" };
     }
 
-    // Load notification preferences for target admins
     const { data: prefsRows } = await supabase
       .from("notification_preferences")
       .select("*")
@@ -157,11 +205,12 @@ export async function dispatchPushNotifications(
 
     const eligibleAdminIds = targetAdminIds.filter((adminId) => {
       const p = prefsByAdmin.get(adminId);
-      if (!p) return true; // default: all notifications enabled
+      if (!p) return true;
       if (!p.enabled) return false;
       if (input.productSource === "agentdaemon" && !p.agentdaemon_enabled) return false;
       if (input.productSource === "arbiter" && !p.arbiter_enabled) return false;
       if (input.productSource === "incident-agent" && !p.incident_agent_enabled) return false;
+      if (input.productSource === "gatehub" && !p.gatehub_enabled) return false;
       if (input.eventType === "human_request" && !p.human_request_enabled) return false;
       if (
         (input.eventType === "new_message" || input.eventType === "new_conversation") &&
@@ -178,7 +227,7 @@ export async function dispatchPushNotifications(
     });
 
     if (eligibleAdminIds.length === 0) {
-      return { sent: 0, failed: 0, skipped: true };
+      return { sent: 0, failed: 0, skipped: true, reason: "filtered_by_preferences" };
     }
 
     const { data: subs } = await supabase
@@ -187,7 +236,7 @@ export async function dispatchPushNotifications(
       .in("admin_id", eligibleAdminIds);
 
     if (!subs || subs.length === 0) {
-      return { sent: 0, failed: 0, skipped: true };
+      return { sent: 0, failed: 0, skipped: true, reason: "no_subscriptions" };
     }
 
     const payload = buildNotificationPayload(input);
@@ -195,30 +244,81 @@ export async function dispatchPushNotifications(
     let failed = 0;
     const expiredEndpoints: string[] = [];
     const usedIds: string[] = [];
+    const deliveries: PushDeliveryAttempt[] = [];
 
     await Promise.all(
       subs.map(async (sub) => {
+        const host = (() => {
+          try {
+            return new URL(sub.endpoint).host;
+          } catch {
+            return "invalid-endpoint";
+          }
+        })();
+        const deviceName = sub.device_name || "Device";
+
         try {
-          await webpush.sendNotification(
+          const reqDetails = webpush.generateRequestDetails(
             {
               endpoint: sub.endpoint,
               keys: { p256dh: sub.p256dh, auth: sub.auth },
             },
             payload,
+            {
+              TTL: 86400,
+              urgency: "high",
+              vapidDetails: {
+                subject: vapid.subject,
+                publicKey: vapid.publicKey,
+                privateKey: vapid.privateKey,
+              },
+            },
           );
-          sent += 1;
-          usedIds.push(sub.id);
-        } catch (err: unknown) {
-          failed += 1;
-          const statusCode =
-            err && typeof err === "object" && "statusCode" in err
-              ? Number((err as { statusCode?: number }).statusCode)
-              : 0;
-          if (statusCode === 404 || statusCode === 410) {
-            expiredEndpoints.push(sub.endpoint);
+
+          const res = await fetch(reqDetails.endpoint, {
+            method: reqDetails.method,
+            headers: reqDetails.headers as Record<string, string>,
+            body: reqDetails.body ? new Uint8Array(reqDetails.body) : undefined,
+            signal: AbortSignal.timeout(8000),
+          });
+
+          if (res.status >= 200 && res.status < 300) {
+            sent += 1;
+            usedIds.push(sub.id);
+            deliveries.push({ deviceName, host, ok: true, statusCode: res.status });
           } else {
-            console.error("[push] Delivery failed for sub", sub.id, err);
+            failed += 1;
+            if (res.status === 404 || res.status === 410) {
+              expiredEndpoints.push(sub.endpoint);
+              deliveries.push({
+                deviceName,
+                host,
+                ok: false,
+                statusCode: res.status,
+                reason: "expired_subscription",
+              });
+            } else {
+              console.error(`[push] Push service rejected sub ${sub.id} with HTTP ${res.status}`);
+              deliveries.push({
+                deviceName,
+                host,
+                ok: false,
+                statusCode: res.status,
+                reason: `http_${res.status}`,
+              });
+            }
           }
+        } catch (err) {
+          failed += 1;
+          const msg = err instanceof Error ? err.message : "delivery_error";
+          console.error(`[push] Delivery failed for sub ${sub.id}:`, msg);
+          deliveries.push({
+            deviceName,
+            host,
+            ok: false,
+            statusCode: 0,
+            reason: msg,
+          });
         }
       }),
     );
@@ -237,9 +337,9 @@ export async function dispatchPushNotifications(
         .in("id", usedIds);
     }
 
-    return { sent, failed, skipped: false };
+    return { sent, failed, skipped: false, deliveries };
   } catch (err) {
     console.error("[push] dispatchPushNotifications error:", err);
-    return { sent: 0, failed: 0, skipped: false };
+    return { sent: 0, failed: 0, skipped: false, reason: "internal_error" };
   }
 }
