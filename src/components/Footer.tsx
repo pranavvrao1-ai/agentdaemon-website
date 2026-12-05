@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { legal, products, site } from "@/content/site";
+import { legal, productLink, products, site } from "@/content/site";
 
 export function Footer() {
   return (
@@ -12,14 +12,14 @@ export function Footer() {
               <img src="/images/crest.webp" width={24} height={24} alt="" />
               <span>{site.name}</span>
             </Link>
-            <p>Products for software reliability, hackathon judging and GATE CSE preparation. Built in {site.location}.</p>
+            <p>Products for software reliability, hackathon judging and GATE CSE preparation, and StratScope, an independent defence technology publication. Built in {site.location}.</p>
           </div>
           <nav aria-labelledby="ft-products">
             <h2 id="ft-products" className="mono">Products</h2>
             <ul role="list">
               {products.map((p) => (
                 <li key={p.id}>
-                  <a href={p.href} target="_blank" rel="noopener noreferrer">{p.name}</a>
+                  <a href={productLink(p)} target="_blank" rel="noopener noreferrer">{p.name}</a>
                 </li>
               ))}
             </ul>

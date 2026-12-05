@@ -24,6 +24,7 @@ Node 20 or newer. Stack: Next.js (static export), React, TypeScript, hand-writte
 | --- | --- |
 | `src/content/site.ts` | **All copy**, each block marked with its source |
 | `src/components/` | Header, StepFlow, EcosystemSection, ChapterRail, RevealObserver, YouTubeDemo (client); Hero, Products, Demos, Principles, Contact, Footer, Picture |
+| `NEXT_PUBLIC_STRATSCOPE_URL`, `NEXT_PUBLIC_STRATSCOPE_ENABLED` | StratScope's address and on/off switch (build time) |
 | `src/components/field/` | The 3D field behind the public pages — see `docs/DESIGN.md` |
 | `src/app/about/` | The About page, copied from agentdaemon.xyz/about |
 | `public/media/` | Arbiter demo video (WebM) and its poster |

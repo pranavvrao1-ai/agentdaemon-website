@@ -6,12 +6,13 @@
  *   2 incident    a commit graph: a fault on main, a fix branch through three sandbox checks, merged back
  *   3 arbiter     a grid of submitted projects swept by an evaluation scan
  *   4 gatehub     every real GATE CSE past question, one point each, placed by subject, year and difficulty
+ *   5 stratscope  a wireframe globe with arcs at four altitudes (sea, air, land, missile) and two orbital rings
  *
  * Every function here is pure and deterministic (seeded), so the same count always gives the same shape and the
  * shapes can be unit-tested. Each form fills exactly `count` points.
  */
 
-export const FORM_COUNT = 5;
+export const FORM_COUNT = 6;
 
 export type FieldData = {
   count: number;
@@ -21,8 +22,10 @@ export type FieldData = {
   tags: Float32Array;
   /** per point: position along the incident fix branch / main line, 0..1 */
   path: Float32Array;
-  /** per point: ecosystem group, 0 parent · 1 Incident Agent · 2 Arbiter · 3 GATE HUB */
+  /** per point: ecosystem group, 0 parent · 1 Incident Agent · 2 Arbiter · 3 GATE HUB · 4 StratScope */
   group: Float32Array;
+  /** per point: x StratScope role (see SS), y position along its arc, 0..1 */
+  scope: Float32Array;
   /** per point: random 0..1 for size and twinkle variation */
   rand: Float32Array;
 };
@@ -316,18 +319,105 @@ export function gatehubForm(count: number, out: Float32Array, tags: Float32Array
   }
 }
 
+// ------------------------------------------------------------------ 5 stratscope
+
+/** StratScope roles (scope.x). Domains follow its four categories; orbits stand for space systems. */
+export const SS = { graticule: 0, naval: 1, air: 2, land: 3, missile: 4, orbit: 5 } as const;
+export const GLOBE_R = 5.2;
+
+function sphere(lat: number, lon: number, r: number) {
+  return [r * Math.cos(lat) * Math.cos(lon), r * Math.sin(lat), r * Math.cos(lat) * Math.sin(lon)];
+}
+
+/** A point on the great-circle arc from a to b (unit vectors), lifted `h * sin(pi t)` above the surface. */
+function arcPoint(a: number[], b: number[], t: number, h: number) {
+  const dot = Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]));
+  const om = Math.acos(dot) || 1e-6;
+  const s0 = Math.sin((1 - t) * om) / Math.sin(om), s1 = Math.sin(t * om) / Math.sin(om);
+  const v = [0, 1, 2].map((k) => s0 * a[k] + s1 * b[k]);
+  const len = Math.hypot(v[0], v[1], v[2]) || 1;
+  const r = GLOBE_R + h * Math.sin(Math.PI * t);
+  return v.map((x) => (x / len) * r);
+}
+
+/**
+ * StratScope as a globe. The arcs and nodes are seeded at random: they stand for the publication's four domains
+ * and are not real places, routes or bases.
+ */
+export function stratscopeForm(count: number, out: Float32Array, scope: Float32Array, start = 0, scale = 1, seed = 83) {
+  const r = rng(seed);
+  const put = writer(out);
+  const [gridN, navalN, airN, landN, missileN, orbitN] = split(count, [42, 14, 13, 9, 13, 9]);
+  let i = start;
+  const set = (role: number, t: number) => {
+    if (scope.length) {
+      scope[i * 2] = role;
+      scope[i * 2 + 1] = t;
+    }
+  };
+  const unit = (lat: number, lon: number) => sphere(lat, lon, 1);
+  // graticule: parallels every 20 degrees and meridians every 20 degrees
+  for (let k = 0; k < gridN; k++, i++) {
+    const along = r();
+    if (k % 2 === 0) {
+      const lat = ((Math.floor(r() * 8) - 3.5) * 20 * Math.PI) / 180;
+      const p = sphere(lat, along * Math.PI * 2, GLOBE_R);
+      put(i, p[0] * scale, p[1] * scale, p[2] * scale);
+    } else {
+      const lon = (Math.floor(r() * 18) * 20 * Math.PI) / 180;
+      const p = sphere((along - 0.5) * Math.PI * 0.96, lon, GLOBE_R);
+      put(i, p[0] * scale, p[1] * scale, p[2] * scale);
+    }
+    set(SS.graticule, along);
+  }
+  const arcs = (n: number, role: number, routes: number, h: number, band: number) => {
+    const ends = Array.from({ length: routes }, () => {
+      const a = unit((r() - 0.5) * band, r() * Math.PI * 2);
+      const b = unit((r() - 0.5) * band, r() * Math.PI * 2);
+      return [a, b];
+    });
+    for (let k = 0; k < n; k++, i++) {
+      const [a, b] = ends[k % routes];
+      const t = r();
+      const p = arcPoint(a, b, t, h);
+      put(i, p[0] * scale, p[1] * scale, p[2] * scale);
+      set(role, t);
+    }
+  };
+  arcs(navalN, SS.naval, 7, 0.18, 1.2);
+  arcs(airN, SS.air, 7, 1.3, 2.0);
+  // land: small rings of points on the surface
+  const sites = Array.from({ length: 10 }, () => [(r() - 0.5) * 1.9, r() * Math.PI * 2]);
+  for (let k = 0; k < landN; k++, i++) {
+    const [lat, lon] = sites[k % sites.length];
+    const a = r() * Math.PI * 2, rad = 0.06 + 0.04 * (k % 2);
+    const p = sphere(lat + Math.sin(a) * rad, lon + Math.cos(a) * rad / Math.max(0.3, Math.cos(lat)), GLOBE_R + 0.04);
+    put(i, p[0] * scale, p[1] * scale, p[2] * scale);
+    set(SS.land, (k % sites.length) / sites.length);
+  }
+  arcs(missileN, SS.missile, 6, 3.2, 1.6);
+  // two inclined orbital rings
+  for (let k = 0; k < orbitN; k++, i++) {
+    const ring = k % 2, a = r() * Math.PI * 2, rad = ring ? 7.0 : 6.4, tilt = ring ? -0.5 : 0.42;
+    const x = Math.cos(a) * rad, z = Math.sin(a) * rad;
+    put(i, x * scale, (z * Math.sin(tilt)) * scale, (z * Math.cos(tilt)) * scale);
+    set(SS.orbit, a / (Math.PI * 2));
+  }
+}
+
 // ------------------------------------------------------------------ 1 ecosystem
 
 export const ECO_CENTRES = [
   [0, 0, 0],
-  [-5.8, 0, 1.8],
-  [0, 0, -6.4],
-  [5.8, 0, 1.8],
+  [-6.6, 0, 1.4],
+  [-2.8, 0, -6.2],
+  [3.0, 0, -6.2],
+  [6.8, 0, 1.4],
 ];
 
 export function ecosystemForm(count: number, out: Float32Array, group: Float32Array, bank: GateBank, seed = 53) {
   const r = rng(seed);
-  const [parentN, incN, arbN, gateN] = split(count, [16, 28, 28, 28]);
+  const [parentN, incN, arbN, gateN, scopeN] = split(count, [14, 21, 21, 22, 22]);
   const tmp = (n: number) => new Float32Array(n * 3);
   const none = new Float32Array(0);
   const put = writer(out);
@@ -338,7 +428,7 @@ export function ecosystemForm(count: number, out: Float32Array, group: Float32Ar
       const a = r() * Math.PI * 2, rad = 2.3 + (r() - 0.5) * 0.08;
       put(i, Math.cos(a) * rad, (r() - 0.5) * 0.06, Math.sin(a) * rad);
     } else {
-      const c = ECO_CENTRES[1 + (k % 3)];
+      const c = ECO_CENTRES[1 + (k % 4)];
       const t = 0.42 + r() * 0.5;
       put(i, c[0] * t, 0, c[2] * t);
     }
@@ -356,6 +446,7 @@ export function ecosystemForm(count: number, out: Float32Array, group: Float32Ar
   place(incN, 1, (a) => incidentForm(incN, a, none, none, 0, 0.17, 61));
   place(arbN, 2, (a) => arbiterForm(arbN, a, none, 0, 0.22, 67));
   place(gateN, 3, (a) => gatehubForm(gateN, a, none, bank, 0, 0.27, 71));
+  place(scopeN, 4, (a) => stratscopeForm(scopeN, a, none, 0, 0.36, 73));
 }
 
 // ------------------------------------------------------------------ all together
@@ -365,6 +456,7 @@ export function buildField(count: number, bank: GateBank): FieldData {
   const tags = new Float32Array(count * 4);
   const path = new Float32Array(count);
   const group = new Float32Array(count);
+  const scope = new Float32Array(count * 2);
   const rand = new Float32Array(count);
   const r = rng(97);
   for (let k = 0; k < count; k++) {
@@ -377,5 +469,6 @@ export function buildField(count: number, bank: GateBank): FieldData {
   incidentForm(count, forms[2], tags, path);
   arbiterForm(count, forms[3], tags);
   gatehubForm(count, forms[4], tags, bank);
-  return { count, forms, tags, path, group, rand };
+  stratscopeForm(count, forms[5], scope);
+  return { count, forms, tags, path, group, scope, rand };
 }

@@ -12,6 +12,7 @@ travelling through one world rather than jumping between separate scenes.
 | 01 Ecosystem | the parent ring with three product clusters around it, joined by spokes | one parent, three products; hovering a product lights its cluster |
 | 02 Incident Agent | a commit graph: a fault on main sends a fix branch through three sandbox checks and back | push check → live error → fix → verify → pull request; each step lights its part |
 | 03 Arbiter | a grid of project blocks swept by an evaluation scan | ingest → execute → evaluate → verdict; block sizes are decorative, not scores |
+| 05 StratScope | a wireframe globe with routes at four altitudes (sea, air, land, missile) and two orbital rings | its four domains; choosing a domain lights its layer; the routes are seeded at random, not real places |
 | 04 GATE HUB | every real GATE CSE past question as one point: slice = subject and topic, distance = year (1987 inside, 2026 outside), height = difficulty | built from GATE HUB's own `data/index.json` (3,692 questions, 15 subjects, 67 chapters, 219 topics) |
 | 05–07 Demos, principles, contact | the landscape from far above, dimmed | quiet ground for reading |
 

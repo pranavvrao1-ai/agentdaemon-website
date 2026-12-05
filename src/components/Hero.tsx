@@ -25,7 +25,7 @@ export function Hero() {
         </div>
       </div>
 
-      <nav className="wrap hero__index" aria-label="The three products">
+      <nav className="wrap hero__index" aria-label="The products">
         {products.map((p, i) => (
           <Link key={p.id} href={`#${p.id}`} className={`hero__product acc-${p.accent}`}>
             <span className="mono">0{i + 1}</span>

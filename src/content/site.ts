@@ -13,9 +13,9 @@ export const site = {
   email: "contact@agentdaemon.xyz",
   location: "Bengaluru, India",
   description:
-    "AgentDaemon is the parent company behind Incident Agent for verified software fixes, Arbiter for evidence-backed hackathon judging, and GATE HUB for GATE CSE preparation.",
+    "AgentDaemon is the parent company behind Incident Agent for verified software fixes, Arbiter for evidence-backed hackathon judging and GATE HUB for GATE CSE preparation, and home to StratScope, an independent defence technology publication.",
   shortDescription:
-    "Meet Incident Agent, Arbiter, and GATE HUB: three products from AgentDaemon for software reliability, hackathon judging, and GATE CSE study.",
+    "Incident Agent, Arbiter, GATE HUB and StratScope: one ecosystem for software reliability, hackathon judging, GATE CSE study and independent defence technology writing.",
 } as const;
 
 export const nav = [
@@ -34,23 +34,48 @@ export const hero = {
 
 type Image = { src: string; width: number; height: number; alt: string };
 
+/** StratScope's address. Set NEXT_PUBLIC_STRATSCOPE_URL to move it (for example to its own domain); read at build time. */
+export const STRATSCOPE_URL = process.env.NEXT_PUBLIC_STRATSCOPE_URL || "https://strat-scope-w5cz.vercel.app/";
+
+/** Adds AgentDaemon's referral tags so the destination's own analytics can attribute the visit. */
+export function withReferral(url: string) {
+  const u = new URL(url);
+  u.searchParams.set("utm_source", "agentdaemon");
+  u.searchParams.set("utm_medium", "referral");
+  u.searchParams.set("utm_campaign", "ecosystem");
+  return u.toString();
+}
+
+/** The link a visitor follows: the product address, with referral tags where the product asks for them. */
+export function productLink(p: Pick<Product, "href" | "referral">) {
+  return p.referral ? withReferral(p.href) : p.href;
+}
+
 export type Product = {
   id: string;
   name: string;
+  /** "product" for the software products, "publication" for StratScope */
+  kind: "product" | "publication";
+  /** hidden everywhere on the site when false */
+  enabled: boolean;
+  /** add AgentDaemon referral tags to outbound links */
+  referral?: boolean;
   tagline: string;
   description: string;
   cta: string;
   href: string;
   host: string;
-  accent: "crimson" | "wine" | "gold";
+  accent: "crimson" | "wine" | "gold" | "steel";
   image: Image;
   /** one line used in structured data */
   oneLine: string;
 };
 
-export const products: Product[] = [
+const allProducts: Product[] = [
   {
     id: "incident-agent",
+    kind: "product",
+    enabled: true,
     name: "Incident Agent",
     tagline: "Find. Fix. Verify.",
     description:
@@ -69,6 +94,8 @@ export const products: Product[] = [
   },
   {
     id: "arbiter",
+    kind: "product",
+    enabled: true,
     name: "Arbiter",
     tagline: "Every project. Properly judged.",
     description:
@@ -87,6 +114,8 @@ export const products: Product[] = [
   },
   {
     id: "gatehub",
+    kind: "product",
+    enabled: true,
     name: "GATE HUB",
     tagline: "Practise. Measure. Clear the gate.",
     description:
@@ -103,7 +132,33 @@ export const products: Product[] = [
     },
     oneLine: "A free, installable GATE CSE study platform with questions, worked answers, tests, and local progress.",
   },
+  {
+    id: "stratscope",
+    kind: "publication",
+    enabled: process.env.NEXT_PUBLIC_STRATSCOPE_ENABLED !== "false",
+    referral: true,
+    name: "StratScope",
+    // StratScope's own homepage headline
+    tagline: "Understanding Defence Technology, One Platform at a Time.",
+    // from StratScope's homepage introduction
+    description:
+      "An independent defence technology publication and knowledge base, documenting military systems, aerospace, naval platforms, missile technology and emerging technologies through publicly available information.",
+    cta: "Read StratScope",
+    href: STRATSCOPE_URL,
+    host: new URL(STRATSCOPE_URL).host,
+    accent: "steel",
+    image: {
+      src: "/images/screens/stratscope-home",
+      width: 1440,
+      height: 900,
+      alt: "StratScope's homepage: Understanding Defence Technology, One Platform at a Time, over a missile launch at sea.",
+    },
+    oneLine: "An independent defence technology publication, built on publicly available information.",
+  },
 ];
+
+/** Every enabled product and publication, in the order the site presents them. */
+export const products: Product[] = allProducts.filter((p) => p.enabled);
 
 export const principles = {
   title: "Technology should make better decisions possible.",
@@ -191,7 +246,7 @@ export const aboutPage = {
   ],
   mission: {
     title: "What We Build",
-    text: "AgentDaemon brings together tools for software reliability, hackathon evaluation, and GATE CSE preparation. Each product has a distinct job and its own application.",
+    text: "AgentDaemon brings together tools for software reliability, hackathon evaluation and GATE CSE preparation, and StratScope, an independent defence technology publication. Each has a distinct job and its own site.",
   },
   actions: [
     { label: "Get started with Incident Agent", href: "https://incidentagent.agentdaemon.xyz" },
@@ -224,8 +279,8 @@ export const legal = [
  */
 export const chapterContent = {
   ecosystem: {
-    title: "One parent platform. Three products.",
-    text: "AgentDaemon builds and runs each product. Each one has its own job, its own users and its own application.",
+    title: "One parent platform. Four ventures.",
+    text: "Three products AgentDaemon builds and runs, and StratScope, an independent publication. Each has its own job, its own audience and its own site.",
   },
   incident: {
     audience: "For developers and small teams",
@@ -281,5 +336,20 @@ export const chapterContent = {
       "Study progress stays in your browser: no account, no cloud sync. Optional analytics stays off until you allow it and never records questions, answers, notes or results.",
     legend: "Each point is one real GATE CSE question: its slice is its subject and topic, its distance from the centre its year (1987 inside, 2026 outside), its height its difficulty.",
     guideHref: "https://samuel777822.github.io/GateHub/#/guide",
+  },
+  stratscope: {
+    // StratScope's About page: "a reliable knowledge base for students, researchers, and defence enthusiasts"
+    audience: "For students, researchers and defence enthusiasts",
+    by: "Founded and maintained by Pranav V Rao",
+    independence: "StratScope is not affiliated with any government, military organisation or defence company.",
+    // StratScope's four categories, with its own descriptions
+    steps: [
+      { title: "Naval Technology", text: "Sub-surface, surface action groups, and maritime projection." },
+      { title: "Air Power", text: "Combat aircraft, strategic bombers, and aerial dominance systems." },
+      { title: "Land Systems", text: "Armoured vehicles, artillery, and ground combat platforms." },
+      { title: "Missile Technology", text: "Cruise, ballistic, and hypersonic precision strike systems." },
+    ],
+    legend: "A globe with routes at four altitudes, one for each domain, and orbital rings for space systems. The routes and sites are illustrative, not real places.",
+    aboutPath: "about",
   },
 };

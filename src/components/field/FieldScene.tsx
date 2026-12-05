@@ -30,6 +30,7 @@ function Points({ quality }: { quality: FieldQuality }) {
     g.setAttribute("aTag", new THREE.BufferAttribute(data.tags, 4));
     g.setAttribute("aPath", new THREE.BufferAttribute(data.path, 1));
     g.setAttribute("aGroup", new THREE.BufferAttribute(data.group, 1));
+    g.setAttribute("aScope", new THREE.BufferAttribute(data.scope, 2));
     g.setAttribute("aRand", new THREE.BufferAttribute(data.rand, 1));
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, -4), 60);
     return g;

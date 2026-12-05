@@ -42,7 +42,17 @@ const gatehubDisplay = localFont({
   preload: false,
 });
 
-const title = "AgentDaemon — Incident Agent, Arbiter and GATE HUB";
+// StratScope's serif, used only for its wordmark on the homepage (SIL OFL, src/assets/fonts/OFL-PlayfairDisplay.txt).
+const playfair = localFont({
+  src: "../assets/fonts/PlayfairDisplay-latin.woff2",
+  weight: "400 900",
+  style: "normal",
+  variable: "--ff-playfair",
+  display: "swap",
+  preload: false,
+});
+
+const title = "AgentDaemon — Incident Agent, Arbiter, GATE HUB and StratScope";
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
@@ -57,7 +67,7 @@ export const metadata: Metadata = {
     title,
     description: site.shortDescription,
     locale: "en_IN",
-    images: [{ url: "/og.png", width: 1200, height: 630, alt: "AgentDaemon and its three products" }],
+    images: [{ url: "/og.png", width: 1200, height: 630, alt: "AgentDaemon and its ecosystem" }],
   },
   twitter: { card: "summary_large_image", title, description: site.shortDescription, images: ["/og.png"] },
   icons: {
@@ -77,7 +87,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${cinzel.variable} ${gloock.variable} ${instrument.variable} ${gatehubDisplay.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`${cinzel.variable} ${gloock.variable} ${instrument.variable} ${gatehubDisplay.variable} ${playfair.variable}`}>
       <head>
         {/* lets CSS hide not-yet-revealed content only when JavaScript will reveal it */}
         <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { FieldStage } from "@/components/field/FieldStage";
-import { products } from "@/content/site";
+import { productLink, products } from "@/content/site";
 
 export const metadata: Metadata = { title: "Page not found — AgentDaemon", robots: { index: false } };
 
@@ -22,7 +22,7 @@ export default function NotFound() {
           Looking for a product?{" "}
           {products.map((p, i) => (
             <span key={p.id}>
-              <a href={p.href}>{p.name}</a>
+              <a href={productLink(p)}>{p.name}</a>
               {i < products.length - 2 ? ", " : i === products.length - 2 ? " and " : ""}
             </span>
           ))}{" "}

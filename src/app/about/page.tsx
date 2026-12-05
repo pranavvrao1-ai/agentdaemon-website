@@ -67,7 +67,7 @@ export default function AboutPage() {
           <div className="wrap">
             <p className="kicker reveal">
               <span>{aboutPage.mission.title}</span>
-              <span>Three products</span>
+              <span>Four ventures</span>
             </p>
             <h2 id="mission-title" className="sr-only">{aboutPage.mission.title}</h2>
             <p className="mission__text reveal">{aboutPage.mission.text}</p>

@@ -13,6 +13,23 @@ Sources (captured 28 Nov 2026):
 
 Status: **Exact** = copied word for word. **Trimmed** = exact words, but a sentence or clause left out. **Edited** = reworded or joined (the change is described). **New** = written for this site; only connective or descriptive, no claims.
 
+## StratScope (5 Dec 2026)
+
+StratScope joins as an independent publication, not a software product. Address: `NEXT_PUBLIC_STRATSCOPE_URL`
+(default `https://strat-scope-w5cz.vercel.app/`, as supplied by the team); hide it everywhere with
+`NEXT_PUBLIC_STRATSCOPE_ENABLED=false`. Outbound links carry `utm_source=agentdaemon`.
+
+| Text | Source |
+| --- | --- |
+| "Understanding Defence Technology, One Platform at a Time." | StratScope homepage headline |
+| "An independent defence technology publication and knowledge base, documenting military systems, aerospace, naval platforms, missile technology and emerging technologies through publicly available information." | StratScope homepage introduction (trimmed) |
+| "For students, researchers and defence enthusiasts"; "Founded and maintained by Pranav V Rao" | StratScope About page |
+| "StratScope is not affiliated with any government, military organisation or defence company." | StratScope About page |
+| Naval Technology / Air Power / Land Systems / Missile Technology and their one-line descriptions | StratScope's categories (seed data) |
+| Screens: front page, "BrahMos: The Game Changer" article, categories | Captured from the live site, 5 Dec 2026 |
+| "One parent platform. Four ventures." and its line | New, descriptive |
+| Globe legend ("routes and sites are illustrative, not real places") | New, describing the 3D honestly |
+
 ## Current homepage (field redesign, 4 Dec 2026)
 
 The homepage is now one sequence of chapters over a 3D field (docs/DESIGN.md). Headlines, taglines, product

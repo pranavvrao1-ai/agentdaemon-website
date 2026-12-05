@@ -5,7 +5,7 @@ export function Principles() {
     <section id="principles" className="chapter chapter--wide" data-chapter="quiet" aria-labelledby="principles-title">
       <div className="wrap">
         <p className="kicker reveal">
-          <span>06</span>
+          <span>07</span>
           <span>How we think</span>
         </p>
         <h2 id="principles-title" className="h-xl principles__title reveal">{principles.title}</h2>

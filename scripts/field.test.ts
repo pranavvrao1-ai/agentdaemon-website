@@ -1,7 +1,8 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { buildField, decodeBank, FORM_COUNT, GH, gatehubForm, type GateBank } from "../src/components/field/forms.ts";
+import { buildField, decodeBank, FORM_COUNT, GH, gatehubForm, SS, stratscopeForm, type GateBank } from "../src/components/field/forms.ts";
+import { products, productLink, STRATSCOPE_URL, withReferral } from "../src/content/site.ts";
 import { CHAPTERS, chapterById, formWeights } from "../src/components/field/chapters.ts";
 
 const bank = JSON.parse(readFileSync(new URL("../src/content/gatehub-bank.json", import.meta.url), "utf8")) as GateBank;
@@ -36,7 +37,7 @@ describe("field forms", () => {
         assert.ok(form.every(Number.isFinite));
       }
       assert.equal(f.tags.length, count * 4);
-      assert.ok(f.group.every((g) => g >= 0 && g <= 3));
+      assert.ok(f.group.every((g) => g >= 0 && g <= 4));
     });
   }
 
@@ -60,13 +61,13 @@ describe("field forms", () => {
 
   it("puts every ecosystem product in its own group", () => {
     const f = buildField(6000, bank);
-    for (const g of [0, 1, 2, 3]) assert.ok(f.group.some((x) => x === g), `group ${g} present`);
+    for (const g of [0, 1, 2, 3, 4]) assert.ok(f.group.some((x) => x === g), `group ${g} present`);
   });
 });
 
 describe("chapters", () => {
   it("maps each homepage section to a chapter with a valid form", () => {
-    for (const id of ["hero", "ecosystem", "incident", "arbiter", "gatehub", "quiet"]) {
+    for (const id of ["hero", "ecosystem", "incident", "arbiter", "gatehub", "stratscope", "quiet"]) {
       const c = CHAPTERS[chapterById(id)];
       assert.equal(c.id, id);
       assert.ok(c.form >= 0 && c.form < FORM_COUNT);
@@ -88,5 +89,38 @@ describe("chapters", () => {
       .join("\n");
     const used = new Set([...sources.matchAll(/data-chapter="([a-z]+)"/g)].map((m) => m[1]));
     for (const c of CHAPTERS) assert.ok(used.has(c.id), `chapter ${c.id} has a section`);
+  });
+});
+
+describe("StratScope", () => {
+  it("draws its globe with every domain layer and the orbits", () => {
+    for (const count of [600, 6000]) {
+      const pos = new Float32Array(count * 3);
+      const scope = new Float32Array(count * 2);
+      stratscopeForm(count, pos, scope);
+      assert.ok(pos.every(Number.isFinite));
+      for (const role of Object.values(SS)) assert.ok(scope.some((v, i) => i % 2 === 0 && v === role), `role ${role} at ${count}`);
+    }
+  });
+
+  it("is in the product registry with the supplied address and its own chapter", () => {
+    const s = products.find((p) => p.id === "stratscope");
+    assert.ok(s, "StratScope enabled by default");
+    assert.equal(s.name, "StratScope");
+    assert.equal(s.kind, "publication");
+    assert.equal(STRATSCOPE_URL, "https://strat-scope-w5cz.vercel.app/");
+    assert.equal(s.href, STRATSCOPE_URL);
+    assert.match(s.description, /independent defence technology publication/);
+    assert.equal(CHAPTERS[chapterById("stratscope")].form, 5);
+  });
+
+  it("tags outbound links for the destination's analytics without changing the address", () => {
+    const s = products.find((p) => p.id === "stratscope")!;
+    const u = new URL(productLink(s));
+    assert.equal(u.origin + u.pathname, "https://strat-scope-w5cz.vercel.app/");
+    assert.equal(u.searchParams.get("utm_source"), "agentdaemon");
+    assert.equal(new URL(withReferral("https://example.com/a?x=1")).searchParams.get("x"), "1");
+    // the other products keep their plain addresses
+    for (const p of products.filter((p) => p.id !== "stratscope")) assert.equal(productLink(p), p.href);
   });
 });

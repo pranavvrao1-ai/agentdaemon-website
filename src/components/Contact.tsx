@@ -7,7 +7,7 @@ export function Contact() {
     <section id="contact" className="chapter chapter--wide contact" data-chapter="quiet" aria-labelledby="contact-title">
       <div className="wrap">
         <p className="kicker reveal">
-          <span>07</span>
+          <span>08</span>
           <span>Direct line</span>
         </p>
         <h2 id="contact-title" className="contact__title reveal">{contact.title}</h2>

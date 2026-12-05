@@ -53,6 +53,7 @@
 .acc-crimson { --accent: var(--s-signal); }
 .acc-wine { --accent: var(--s-crimson); }
 .acc-gold { --accent: var(--s-gold); }
+.acc-steel { --accent: #a9bcd0; }
 
 .ad-site .wrap { width: 100%; max-width: var(--s-wrap); margin-inline: auto; padding-inline: var(--s-gutter); }
 .ad-site .mono { font-family: var(--s-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 500; }
@@ -142,7 +143,7 @@
 
 .hd__panel { border-top: 1px solid var(--s-line); }
 .hd__panel[hidden] { display: none; }
-.hd__panel ul { display: grid; grid-template-columns: repeat(3, 1fr); max-width: var(--s-wrap); margin-inline: auto; padding: 1.75rem var(--s-gutter) 2rem; gap: 2rem; }
+.hd__panel ul { display: grid; grid-template-columns: repeat(4, 1fr); max-width: var(--s-wrap); margin-inline: auto; padding: 1.75rem var(--s-gutter) 2rem; gap: 2rem; }
 .hd__product { display: grid; gap: 0.35rem; padding-top: 1rem; border-top: 2px solid var(--accent); animation: hd-in 0.28s var(--s-ease); }
 .hd__product .mono { color: var(--accent); }
 .hd__product strong { font-size: 1.25rem; letter-spacing: -0.02em; }
@@ -197,7 +198,7 @@
 @supports not (-webkit-text-stroke: 1px #fff) { .hero__title span + span { color: var(--s-ink-3); } }
 .hero__lead { margin-top: 2.5rem; max-width: 30rem; font-size: clamp(1.1rem, 1rem + 0.45vw, 1.35rem); color: var(--s-ink-2); }
 .hero__actions { margin-top: 2.25rem; display: flex; flex-wrap: wrap; gap: 0.75rem; }
-.hero__index { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--s-line); }
+.hero__index { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--s-line); }
 .hero__index::before { content: ""; position: absolute; top: 0; bottom: 0; left: calc(50% - 50vw); right: calc(50% - 50vw); z-index: -1; background: linear-gradient(180deg, rgba(5, 5, 6, 0.82), rgba(5, 5, 6, 0.96)); }
 .hero__product {
   position: relative; display: grid; grid-template-columns: auto 1fr auto; align-items: baseline; column-gap: 0.9rem;
@@ -210,6 +211,11 @@
 .hero__product strong { font-weight: 600; }
 .hero__product em { grid-column: 2; font-style: normal; font-size: 0.875rem; color: var(--s-ink-3); }
 .hero__product svg { grid-row: 1; grid-column: 3; color: var(--s-ink-3); }
+@media (max-width: 1100px) and (min-width: 761px) {
+  .hero__index { grid-template-columns: repeat(2, 1fr); }
+  .hero__product:nth-child(3) { padding-left: 0; border-left: 0; }
+  .hero__product:nth-child(n + 3) { border-top: 1px solid var(--s-line); }
+}
 @media (max-width: 760px) {
   .hero__index { grid-template-columns: 1fr; }
   .hero__product, .hero__product + .hero__product { padding: 0.9rem 0; border-left: 0; border-top: 1px solid var(--s-line); }
@@ -296,6 +302,20 @@
 @media (max-width: 520px) { .gatehub__features { grid-template-columns: 1fr; } }
 .gatehub__privacy { margin-top: 1.25rem; max-width: 32rem; font-size: 0.8125rem; color: var(--s-ink-3); }
 .gatehub__privacy span { display: block; margin-top: 0.35rem; color: var(--s-ink-2); }
+
+/* StratScope: an independent publication, shown in its own Playfair wordmark (STRAT white, SCOPE gold) and gold
+   call to action, with a cool steel accent so it stays distinct from GATE HUB's parchment gold. */
+.scope { --scope-gold: #d4af37; }
+.scope__name { font-family: var(--ff-playfair), Georgia, serif; font-weight: 700; letter-spacing: 0.12em; line-height: 1; font-size: clamp(2.3rem, 0.9rem + 4vw, 4.2rem); white-space: nowrap; }
+.scope__name em { font-style: normal; color: var(--scope-gold); }
+.ad-site .scope__kind { margin-top: 0.9rem; color: var(--scope-gold); letter-spacing: 0.22em; }
+.scope .product__tagline { font-family: var(--ff-playfair), Georgia, serif; font-weight: 600; letter-spacing: -0.005em; color: var(--s-ink); }
+.scope__independence { margin-top: 1.5rem; max-width: 32rem; padding: 0.85rem 1rem; border: 1px solid var(--s-line); border-left: 2px solid var(--scope-gold); background: rgba(5, 5, 6, 0.55); font-size: 0.875rem; color: var(--s-ink-2); }
+.scope__independence span { display: block; margin-top: 0.3rem; color: var(--s-ink-3); }
+.ad-site .btn--scope { background: var(--scope-gold); color: #0b0b0c; }
+.ad-site .btn--scope:hover { background: #e2bf4a; }
+.ad-site .btn--scope:hover svg { transform: translate(2px, -2px); }
+.scope .evidence__img { border-top-color: var(--scope-gold); }
 
 /* demos */
 .chapter--wide { padding-block: clamp(5rem, 3rem + 8vh, 9rem); }

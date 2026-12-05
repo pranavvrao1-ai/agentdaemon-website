@@ -11,7 +11,7 @@ import { ChapterRail } from "@/components/ChapterRail";
 import { RevealObserver } from "@/components/RevealObserver";
 import { products, site } from "@/content/site";
 
-// Structured data: the parent company and its three products, with facts from their current sources.
+// Structured data: the parent company, its products and StratScope, with facts from their current sources.
 const jsonLd = {
   "@context": "https://schema.org",
   "@type": "Organization",
@@ -20,13 +20,17 @@ const jsonLd = {
   logo: `${site.url}/apple-touch-icon.png`,
   email: site.email,
   address: { "@type": "PostalAddress", addressLocality: "Bengaluru", addressCountry: "IN" },
-  owns: products.map((p) => ({
-    "@type": "SoftwareApplication",
-    name: p.name,
-    url: p.href,
-    description: p.oneLine,
-    applicationCategory: p.id === "gatehub" ? "EducationalApplication" : "DeveloperApplication",
-  })),
+  owns: products.map((p) =>
+    p.kind === "publication"
+      ? { "@type": "Periodical", name: p.name, url: p.href, description: p.oneLine }
+      : {
+          "@type": "SoftwareApplication",
+          name: p.name,
+          url: p.href,
+          description: p.oneLine,
+          applicationCategory: p.id === "gatehub" ? "EducationalApplication" : "DeveloperApplication",
+        },
+  ),
 };
 
 export default function Home() {

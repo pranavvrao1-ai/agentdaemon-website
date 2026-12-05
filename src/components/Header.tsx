@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowDownRight, ArrowUpRight, ChevronDown, Menu, X } from "lucide-react";
-import { nav, products, site } from "@/content/site";
+import { nav, productLink, products, site } from "@/content/site";
 
 export function Header() {
   const [open, setOpen] = useState(false);
@@ -100,7 +100,7 @@ export function Header() {
                 <Link href={`/#${p.id}`} onClick={close}>
                   See it here <ArrowDownRight size={14} aria-hidden="true" />
                 </Link>
-                <a href={p.href} target="_blank" rel="noopener noreferrer">
+                <a href={productLink(p)} target="_blank" rel="noopener noreferrer">
                   Open {p.name} <ArrowUpRight size={14} aria-hidden="true" />
                 </a>
               </div>
@@ -120,7 +120,7 @@ export function Header() {
                   <strong>{p.name}</strong>
                   <em>{p.tagline}</em>
                 </Link>
-                <a href={p.href} target="_blank" rel="noopener noreferrer" aria-label={`Open ${p.name}`}>
+                <a href={productLink(p)} target="_blank" rel="noopener noreferrer" aria-label={`Open ${p.name}`}>
                   <ArrowUpRight size={18} aria-hidden="true" />
                 </a>
               </li>

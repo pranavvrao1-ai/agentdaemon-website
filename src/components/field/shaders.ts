@@ -4,12 +4,13 @@
  *   horizon  — the terrain breathes;
  *   incident — a pulse runs along the fix branch and through the three sandbox checks;
  *   arbiter  — an evaluation scan sweeps across the projects, leaving read ones lit;
- *   gatehub  — the disc turns slowly and a ripple crosses the years.
+ *   gatehub  — the disc turns slowly and a ripple crosses the years;
+ *   stratscope — the globe turns, pulses travel along its arcs and the orbital rings drift.
  * `uStep` lights the part of the current form that the selected step on the page talks about.
  */
 export const fieldVertex = /* glsl */ `
 uniform float uTime;
-uniform float uW[5];
+uniform float uW[6];
 uniform float uSize;
 uniform float uPixelRatio;
 uniform float uHighlight;
@@ -21,6 +22,8 @@ attribute vec3 aP1;
 attribute vec3 aP2;
 attribute vec3 aP3;
 attribute vec3 aP4;
+attribute vec3 aP5;
+attribute vec2 aScope;
 attribute vec4 aTag;
 attribute float aPath;
 attribute float aGroup;
@@ -36,6 +39,8 @@ const vec3 CRIMSON = vec3(0.90, 0.24, 0.33);
 const vec3 EMBER = vec3(1.0, 0.70, 0.46);
 const vec3 PARCH = vec3(0.96, 0.89, 0.76);
 const vec3 BURGUNDY = vec3(0.80, 0.27, 0.17);
+const vec3 STEEL = vec3(0.66, 0.74, 0.84);
+const vec3 BRASS = vec3(0.83, 0.69, 0.22);
 
 vec3 rotY(vec3 p, float a) {
   float c = cos(a), s = sin(a);
@@ -62,6 +67,7 @@ void main() {
   c1 = mix(c1, SIGNAL, near(aGroup, 1.0));
   c1 = mix(c1, CRIMSON, near(aGroup, 2.0));
   c1 = mix(c1, GOLD, near(aGroup, 3.0));
+  c1 = mix(c1, STEEL, near(aGroup, 4.0));
   float picked = uHighlight > 0.5 ? (near(aGroup, uHighlight) + near(aGroup, 0.0) * 0.5) : 1.0;
   float a1 = (near(aGroup, 0.0) * 0.85 + (1.0 - near(aGroup, 0.0)) * 0.6) * mix(0.18, 1.0, picked);
   float b1 = uHighlight > 0.5 ? near(aGroup, uHighlight) : 0.0;
@@ -123,16 +129,35 @@ void main() {
   float b4 = s4 * stepOn;
   a4 *= mix(1.0, mix(0.3, 1.6, s4), stepOn);
 
+  // ---- 5 stratscope
+  float sr = aScope.x;
+  vec3 p5 = rotY(aP5, t * 0.06);
+  float isArc = near(sr, 1.0) + near(sr, 2.0) + near(sr, 4.0);
+  float trace = exp(-pow((aScope.y - fract(t * 0.16 + aRand * 0.0)) * 10.0, 2.0)) * isArc;
+  vec3 c5 = STEEL * 0.85;
+  float a5 = 0.55;
+  c5 = mix(c5, BRASS, isArc);
+  a5 = mix(a5, 0.75 + trace * 0.5, isArc);
+  c5 = mix(c5, mix(BRASS, vec3(1.0), 0.35), near(sr, 3.0));
+  a5 = mix(a5, 0.85, near(sr, 3.0));
+  c5 = mix(c5, STEEL, near(sr, 5.0));
+  a5 = mix(a5, 0.3, near(sr, 5.0));
+  c5 = mix(c5, vec3(1.0, 0.96, 0.85), trace * 0.6);
+  // selected domain: 0 naval 1 air 2 land 3 missile (StratScope's four categories)
+  float s5 = near(sr, uStep + 1.0);
+  float b5 = s5 * stepOn;
+  a5 *= mix(1.0, mix(0.3, 1.7, s5), stepOn);
+
   // ---- blend
-  vec3 pos = aP0 * 0.0 + p0 * uW[0] + p1 * uW[1] + p2 * uW[2] + p3 * uW[3] + p4 * uW[4];
-  float dominant = max(max(max(uW[0], uW[1]), max(uW[2], uW[3])), uW[4]);
+  vec3 pos = aP0 * 0.0 + p0 * uW[0] + p1 * uW[1] + p2 * uW[2] + p3 * uW[3] + p4 * uW[4] + p5 * uW[5];
+  float dominant = max(max(max(uW[0], uW[1]), max(uW[2], uW[3])), max(uW[4], uW[5]));
   float morph = 1.0 - dominant;
   vec3 dir = normalize(vec3(sin(aRand * 91.7), cos(aRand * 57.3), sin(aRand * 33.1 + 1.0)));
   pos += dir * morph * 2.4;
 
-  vColor = c0 * uW[0] + c1 * uW[1] + c2 * uW[2] + c3 * uW[3] + c4 * uW[4];
-  vAlpha = (a0 * uW[0] + a1 * uW[1] + a2 * uW[2] + a3 * uW[3] + a4 * uW[4]) * uIntensity * 1.8;
-  boost = b1 * uW[1] + b2 * uW[2] + b3 * uW[3] + b4 * uW[4];
+  vColor = c0 * uW[0] + c1 * uW[1] + c2 * uW[2] + c3 * uW[3] + c4 * uW[4] + c5 * uW[5];
+  vAlpha = (a0 * uW[0] + a1 * uW[1] + a2 * uW[2] + a3 * uW[3] + a4 * uW[4] + a5 * uW[5]) * uIntensity * 1.8;
+  boost = b1 * uW[1] + b2 * uW[2] + b3 * uW[3] + b4 * uW[4] + b5 * uW[5];
 
   vec4 mv = modelViewMatrix * vec4(pos, 1.0);
   gl_Position = projectionMatrix * mv;

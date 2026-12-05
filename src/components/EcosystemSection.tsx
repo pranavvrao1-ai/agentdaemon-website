@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
-import { chapterContent, products, site } from "@/content/site";
+import { chapterContent, productLink, products, site } from "@/content/site";
 import { fieldStore } from "@/components/field/fieldStore";
 
 export function EcosystemSection() {
@@ -43,7 +43,7 @@ export function EcosystemSection() {
                   <Link href={`#${p.id}`} aria-label={`${p.name}: see the chapter`}>
                     <ArrowDownRight size={18} aria-hidden="true" />
                   </Link>
-                  <a href={p.href} target="_blank" rel="noopener noreferrer" aria-label={`Open ${p.name}`}>
+                  <a href={productLink(p)} target="_blank" rel="noopener noreferrer" aria-label={`Open ${p.name}`}>
                     <ArrowUpRight size={18} aria-hidden="true" />
                   </a>
                 </div>

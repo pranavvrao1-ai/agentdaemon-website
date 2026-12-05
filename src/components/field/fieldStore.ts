@@ -5,7 +5,7 @@
  */
 type FieldState = {
   chapter: number;
-  /** ecosystem highlight: 0 none, 1 Incident Agent, 2 Arbiter, 3 GATE HUB */
+  /** ecosystem highlight: 0 none, 1 Incident Agent, 2 Arbiter, 3 GATE HUB, 4 StratScope */
   highlight: number;
   /** selected step inside the current product chapter, -1 for none */
   step: number;

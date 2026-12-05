@@ -8,6 +8,7 @@ const ITEMS = [
   { id: "incident-agent", label: "Incident Agent", chapter: "incident" },
   { id: "arbiter", label: "Arbiter", chapter: "arbiter" },
   { id: "gatehub", label: "GATE HUB", chapter: "gatehub" },
+  { id: "stratscope", label: "StratScope", chapter: "stratscope" },
   { id: "demos", label: "Demos", chapter: "quiet" },
   { id: "contact", label: "Contact", chapter: "quiet" },
 ];

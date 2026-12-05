@@ -1,5 +1,5 @@
 import { ArrowUpRight } from "lucide-react";
-import { chapterContent, demos, products, type Product } from "@/content/site";
+import { chapterContent, demos, productLink, products, withReferral, type Product } from "@/content/site";
 import { Picture } from "@/components/Picture";
 import { StepFlow } from "@/components/StepFlow";
 
@@ -46,7 +46,7 @@ function ChapterHead({ p, index, audience }: { p: Product; index: string; audien
 function Actions({ p, secondary }: { p: Product; secondary?: { label: string; href: string; external?: boolean } }) {
   return (
     <div className="product__actions reveal">
-      <a className="btn btn--accent" href={p.href} target="_blank" rel="noopener noreferrer">
+      <a className="btn btn--accent" href={productLink(p)} target="_blank" rel="noopener noreferrer">
         {p.cta} <ArrowUpRight size={16} aria-hidden="true" />
       </a>
       {secondary && (
@@ -65,14 +65,20 @@ function Actions({ p, secondary }: { p: Product; secondary?: { label: string; hr
 }
 
 export function Products() {
-  const [incident, arbiter, gatehub] = products;
+  const byId = (id: string) => products.find((p) => p.id === id);
+  const incident = byId("incident-agent");
+  const arbiter = byId("arbiter");
+  const gatehub = byId("gatehub");
+  const stratscope = byId("stratscope");
   const ic = chapterContent.incident;
   const ac = chapterContent.arbiter;
   const gc = chapterContent.gatehub;
+  const sc = chapterContent.stratscope;
 
   return (
     <div id="products">
       {/* 02 — Incident Agent */}
+      {incident && (
       <section id={incident.id} className="chapter chapter--right product acc-crimson" data-chapter="incident" aria-labelledby={`${incident.id}-title`}>
         <div className="wrap chapter__inner">
           <div className="chapter__copy">
@@ -93,8 +99,10 @@ export function Products() {
           />
         </div>
       </section>
+      )}
 
       {/* 03 — Arbiter */}
+      {arbiter && (
       <section id={arbiter.id} className="chapter chapter--left product acc-wine" data-chapter="arbiter" aria-labelledby={`${arbiter.id}-title`}>
         <div className="wrap chapter__inner">
           <div className="chapter__copy">
@@ -120,8 +128,10 @@ export function Products() {
           />
         </div>
       </section>
+      )}
 
       {/* 04 — GATE HUB */}
+      {gatehub && (
       <section id={gatehub.id} className="chapter chapter--right product gatehub acc-gold" data-chapter="gatehub" aria-labelledby={`${gatehub.id}-title`}>
         <div className="wrap chapter__inner">
           <div className="chapter__copy">
@@ -167,6 +177,52 @@ export function Products() {
           />
         </div>
       </section>
+      )}
+
+      {/* 05 — StratScope: an independent publication, shown in its own wordmark and colours */}
+      {stratscope && (
+        <section id={stratscope.id} className="chapter chapter--left product scope acc-steel" data-chapter="stratscope" aria-labelledby={`${stratscope.id}-title`}>
+          <div className="wrap chapter__inner">
+            <div className="chapter__copy">
+              <p className="kicker reveal">
+                <span>05</span>
+                <span>{sc.audience}</span>
+              </p>
+              <h2 className="product__name scope__name reveal" id={`${stratscope.id}-title`} aria-label={stratscope.name}>
+                <span aria-hidden="true">STRAT<em>SCOPE</em></span>
+              </h2>
+              <p className="mono scope__kind reveal">Independent defence technology publication</p>
+              <p className="product__tagline reveal">{stratscope.tagline}</p>
+              <p className="lead reveal">{stratscope.description}</p>
+              <StepFlow label="The domains it covers" steps={sc.steps} />
+              <p className="scope__independence reveal">
+                {sc.independence} <span>{sc.by}.</span>
+              </p>
+              <div className="product__actions reveal">
+                <a className="btn btn--scope" href={productLink(stratscope)} target="_blank" rel="noopener noreferrer">
+                  {stratscope.cta} <ArrowUpRight size={16} aria-hidden="true" />
+                </a>
+                <a className="btn btn--line" href={withReferral(new URL(sc.aboutPath, stratscope.href).toString())} target="_blank" rel="noopener noreferrer">
+                  About StratScope <ArrowUpRight size={15} aria-hidden="true" />
+                </a>
+                <span className="mono product__host">{stratscope.host}</span>
+              </div>
+              <p className="legend">{sc.legend}</p>
+            </div>
+          </div>
+          <div className="wrap">
+            <Evidence
+              label="Inside StratScope"
+              accent="steel"
+              shots={[
+                { ...stratscope.image, title: "Front page", caption: "Understanding Defence Technology, One Platform at a Time." },
+                { src: "/images/screens/stratscope-article", width: 1440, height: 900, title: "Analysis", caption: "BrahMos: The Game Changer, by Pranav V Rao." },
+                { src: "/images/screens/stratscope-categories", width: 1440, height: 900, title: "Domains", caption: "Naval Technology, Air Power, Land Systems and Missile Technology." },
+              ]}
+            />
+          </div>
+        </section>
+      )}
     </div>
   );
 }
